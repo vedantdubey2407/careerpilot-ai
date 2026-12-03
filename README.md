@@ -1,0 +1,82 @@
+# CareerPilot AI — Agentic Career Intelligence Platform
+
+CareerPilot AI reads a candidate's resume, pulls real job postings from legitimate providers,
+scores fit with explainable, deterministic ranking plus semantic search, finds skill gaps, builds
+learning roadmaps, runs mock interviews, and tracks applications. LangGraph agents coordinate the
+work, and the candidate's memory persists across sessions.
+
+> **Status:** under active development. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)
+> for what is implemented and verified right now. Features not listed there as done are not done.
+
+## Problem
+
+Students and early-career engineers spend hours on job boards and get little useful signal back.
+They can't easily tell how well they fit a role, which skills are actually missing, or what to
+learn next. Most "AI career" tools are thin chat wrappers that invent jobs and inflate scores.
+CareerPilot uses only real data and shows how each score was calculated.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[Next.js app] -->|REST + SSE| API[FastAPI]
+  API --> SVC[Services]
+  API --> AG[LangGraph orchestrator]
+  AG --> TOOLS[Agent tools] --> SVC
+  SVC --> PG[(PostgreSQL + pgvector)]
+  SVC --> R[(Redis)]
+  SVC --> OBJ[(Object storage)]
+  SVC --> LLM[LLM provider<br/>OpenRouter / OpenAI-compatible]
+  SVC --> JOBS[Job providers<br/>Adzuna · Remotive · Arbeitnow · Greenhouse · Lever]
+```
+
+A modular monolith with background workers. API routes, business services, agent workflows and
+repositories live in separate modules (see `docs/ARCHITECTURE.md`).
+
+## Tech stack
+
+**Frontend:** Next.js (App Router), React, TypeScript strict, Tailwind, shadcn/ui, Recharts, TanStack Query, React Hook Form, Zod
+**Backend:** Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic
+**AI:** LangGraph, LangChain integrations, configurable LLM provider, Sentence Transformers, RAG on pgvector
+**Data:** PostgreSQL 16 + pgvector (HNSW), Redis, S3-compatible object storage
+**Infra:** Docker, Docker Compose, GitHub Actions, Pytest, Playwright
+
+## Quick start
+
+```bash
+cp .env.example .env   # set JWT_SECRET_KEY and SECRET_KEY at minimum
+docker compose up --build
+# API:  http://localhost:8000/docs
+# Ready check (reports which integrations are configured): http://localhost:8000/ready
+```
+
+Without Docker, see "How to run" in DEVELOPMENT_STATUS.md.
+
+## Configuration
+
+Everything goes through environment variables; see [.env.example](.env.example). No model name,
+provider or key is hardcoded. If an integration isn't configured, the app says so. It never fakes
+results: `/ready` reports configuration status for each integration.
+
+## Security highlights (implemented)
+
+- Argon2id password hashing; short-lived JWT access tokens
+- Opaque rotating refresh tokens stored as hashes, with reuse detection that revokes the whole token family
+- httpOnly refresh cookie; Redis-backed rate limits (stricter on auth)
+- Per-user ownership checks; cross-user isolation covered by tests
+- Structured JSON logs with redaction of secrets, emails and phone numbers
+- Refuses to boot in production with default secrets
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
+- AI architecture, API, evaluation and deployment docs are added as those phases land.
+
+## Screenshots
+
+_Added once the frontend lands (Phase 3+)._
+
+## Known limitations
+
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) → "Known deviations" and "External integrations".

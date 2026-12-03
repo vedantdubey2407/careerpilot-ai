@@ -1,0 +1,48 @@
+"""Import every model so Alembic autogenerate and relationship resolution see them."""
+
+from app.models.career import (
+    Application,
+    CareerDocument,
+    InterviewAnswer,
+    InterviewQuestion,
+    InterviewSession,
+    LearningMilestone,
+    LearningProgress,
+    LearningRoadmap,
+)
+from app.models.conversation import AgentMemory, AgentTrace, Conversation, ConversationMessage, DocumentChunk
+from app.models.job import Job, JobEmbedding
+from app.models.recommendation import Recommendation, RecommendationFeedback
+from app.models.resume import CandidateProfile, Resume, ResumeVersion
+from app.models.skill import CandidateSkill, JobSkill, Skill
+from app.models.user import NotificationPreference, RefreshToken, User, UserProfile
+
+__all__ = [
+    "AgentMemory",
+    "AgentTrace",
+    "Application",
+    "CandidateProfile",
+    "CandidateSkill",
+    "CareerDocument",
+    "Conversation",
+    "ConversationMessage",
+    "DocumentChunk",
+    "InterviewAnswer",
+    "InterviewQuestion",
+    "InterviewSession",
+    "Job",
+    "JobEmbedding",
+    "JobSkill",
+    "LearningMilestone",
+    "LearningProgress",
+    "LearningRoadmap",
+    "NotificationPreference",
+    "Recommendation",
+    "RecommendationFeedback",
+    "RefreshToken",
+    "Resume",
+    "ResumeVersion",
+    "Skill",
+    "User",
+    "UserProfile",
+]

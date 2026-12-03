@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.auth.routes import router as auth_router
+from app.api.health.routes import router as health_router
+from app.api.profile.routes import router as profile_router
+from app.config import get_settings
+from app.core.errors import register_error_handlers
+from app.core.redis import close_redis
+from app.database.session import dispose_engine
+from app.middleware.rate_limit import rate_limiter
+from app.middleware.request_context import RequestContextMiddleware
+from app.utils.logging import configure_logging, get_logger
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    s = get_settings()
+    s.assert_production_safe()
+    get_logger("startup").info("starting", environment=s.ENVIRONMENT, llm_configured=s.llm_configured)
+    yield
+    await dispose_engine()
+    await close_redis()
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    configure_logging(s.LOG_LEVEL, json=s.ENVIRONMENT != "development")
+    app = FastAPI(
+        title=s.APP_NAME,
+        version="0.1.0",
+        description="Agentic career intelligence platform API.",
+        lifespan=lifespan,
+        docs_url="/docs",
+        openapi_url="/openapi.json",
+    )
+    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=s.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    )
+    register_error_handlers(app)
+
+    app.include_router(health_router)
+    api_limit = [Depends(rate_limiter("api"))]
+    app.include_router(auth_router, prefix=s.API_V1_PREFIX)
+    app.include_router(profile_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    return app
+
+
+app = create_app()

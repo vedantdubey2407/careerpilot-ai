@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import pytest
+
+from app.utils.logging import _redact
+
+
+@pytest.mark.asyncio
+async def test_health(client):
+    r = await client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+@pytest.mark.asyncio
+async def test_ready_checks_db_pgvector_redis(client):
+    r = await client.get("/ready")
+    body = r.json()
+    assert r.status_code == 200, body
+    assert body["checks"]["database"]["ok"]
+    assert body["checks"]["pgvector"]["ok"]
+    assert body["checks"]["redis"]["ok"]
+    # Integrations are reported honestly, never claimed when unconfigured.
+    assert "llm" in body["integrations"]
+
+
+@pytest.mark.asyncio
+async def test_error_envelope_and_request_id(client):
+    r = await client.get("/api/v1/does-not-exist")
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "http_error"
+    assert r.headers.get("x-request-id")
+
+
+@pytest.mark.asyncio
+async def test_pgvector_hnsw_indexes_exist(app):  # noqa: ARG001
+    from sqlalchemy import text
+
+    from app.database.session import get_sessionmaker
+
+    async with get_sessionmaker()() as db:
+        rows = (
+            (await db.execute(text("SELECT indexname FROM pg_indexes WHERE indexdef ILIKE '%hnsw%'"))).scalars().all()
+        )
+    assert {"ix_job_embeddings_hnsw", "ix_document_chunks_hnsw"} <= set(rows)
+
+
+def test_log_redaction():
+    out = _redact(None, "info", {"event": "x", "password": "p", "note": "mail me at a.b@c.com or +91 98765 43210"})
+    assert out["password"] == "[REDACTED]"
+    assert "a.b@c.com" not in out["note"] and "98765" not in out["note"]
+    # Dates and ids must survive redaction.
+    keep = _redact(None, "info", {"event": "x", "when": "2026-12-04", "id": "45b899440c7e49c6"})
+    assert keep["when"] == "2026-12-04" and keep["id"] == "45b899440c7e49c6"
+
+
+def test_production_refuses_default_secrets(monkeypatch):
+    from app.config import Settings
+
+    s = Settings(ENVIRONMENT="production")
+    with pytest.raises(RuntimeError):
+        s.assert_production_safe()
