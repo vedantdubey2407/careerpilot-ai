@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import EmploymentType, ExperienceLevel, IngestionStatus, WorkMode
+from app.models.enums import EmploymentType, ExperienceLevel, FeedbackType, IngestionStatus, WorkMode
 from app.services.jobs.query_parser import SearchCriteria
 
 
@@ -50,6 +50,8 @@ class JobCard(BaseModel):
     preferred_skills: list[str]
     mentioned_skills: list[str]
     overlap: SkillOverlap | None = None
+    match_score: float | None = None  # from your latest generated recommendations, if this job is in them
+    feedback: FeedbackType | None = None  # your latest feedback on this job
 
 
 class SearchExplanation(BaseModel):

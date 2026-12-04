@@ -69,6 +69,10 @@ results: `/ready` reports configuration status for each integration.
   terms honoured), idempotent ingestion with de-duplication and expiry, and natural-language search
   combining keyword and semantic retrieval with an explanation per result. Provider APIs and the
   embedding model have been checked live; a full live ingest is still pending (see DEVELOPMENT_STATUS.md).
+- **Matches:** jobs ranked by a deterministic, configurable five-part score (skills, experience,
+  semantic fit, location, preferences). Every score opens into its full calculation down to each skill,
+  and saved / applied / dismissed feedback changes later rankings. Evaluated with NDCG@k on labelled
+  personas (docs/EVALUATION.md).
 
 See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
 

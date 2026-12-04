@@ -16,3 +16,6 @@ frontend/out/
 playwright-report/
 test-results/
 .DS_Store
+
+# Redis snapshots from local runs
+dump.rdb

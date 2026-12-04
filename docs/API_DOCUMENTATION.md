@@ -63,6 +63,20 @@ This file lists implemented endpoints only.
 | GET | `/jobs/sources` | Each provider: enabled, scopes, open postings, last run, terms note |
 | POST | `/jobs/ingest` | `{providers?, force?}`. Admins only (`ADMIN_EMAILS`), otherwise `403 admin_only`. The worker also ingests every `INGEST_SCHEDULE_HOURS` |
 
+Job cards also carry `match_score` (from your latest generated matches, else `null`) and `feedback`
+(your latest feedback on that job, else `null`).
+
+## Recommendations
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/recommendations/generate` | Scores active postings against your profile and stores the top `MATCH_STORE_LIMIT` (plus anything you saved, marked interested or applied to). Returns `generated`, `scored`, `pool`, `excluded_by_feedback`, `semantic_available`, `embedding_model`, `notes`. `409 profile_incomplete` with no resume or skills. Uses the AI rate limit |
+| GET | `/recommendations` | `status=active` (default, hides dismissed / not relevant) \| `new` (no feedback yet) \| `all` \| `saved` \| `interested` \| `applied` \| `dismissed` \| `not_relevant`; `page`, `page_size`, `min_score`. Items: `score`, `job`, `components{skills,experience,semantic,location,preference: {score, weight, effective_weight, contribution}}`, `explanation{summary, positives, concerns, skills_matched, skills_missing_required, skills_missing_preferred}`, `feedback`. Also `generated_at`, `weights`, `scoring_version` |
+| GET | `/recommendations/{id}` | The same plus `breakdown`: every component's inputs and sub-scores (per-skill importance, weight, strength and basis; level and years fit; cosine similarity and mapping; location reasoning; preference parts and feedback adjustment) |
+| POST | `/recommendations/feedback` | `{job_id, feedback: saved\|interested\|applied\|dismissed\|not_relevant, rating?: 1–5}`. Stored as history; the latest entry is the current state. Saving a job that isn't in your matches refreshes them so it gets a score |
+| DELETE | `/recommendations/feedback/{job_id}` | Undo: removes your feedback for that job |
+
+Recommendations are per user: another user's recommendation id returns 404.
+
 `overlap` compares the posting's skills with *your* profile skills. `*_not_in_profile` means "not on
 your resume/profile", not "you lack this skill". It's `null` until you have skills on record.
 

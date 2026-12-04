@@ -1,0 +1,90 @@
+{
+  "_notice": "Fictional personas graded against the bundled sample postings (demo-001..014). Grades: 3 = clearly a target role, 2 = a reasonable fit, 1 = adjacent / partial fit, 0 = not a fit. Labels were written by the developer from the job text, not from scorer output, but the set is small and not independently labelled; treat results as a regression check, not a benchmark.",
+  "as_of": "2026-12-04",
+  "personas": [
+    {
+      "id": "backend-student",
+      "profile": {
+        "location": "Bengaluru, India",
+        "summary": "Final-year computer science student building Python backends and REST APIs.",
+        "education": [{"degree": "B.E. Computer Science", "graduation_year": 2027}],
+        "experience": [{"title": "Backend Intern", "company": "Acme Labs", "kind": "internship", "start": "Jun 2025", "end": "Aug 2025", "bullets": ["Built REST APIs with FastAPI and PostgreSQL"]}],
+        "projects": [
+          {"name": "Job tracker", "technologies": ["Python", "FastAPI", "PostgreSQL", "Docker"]},
+          {"name": "Chat service", "technologies": ["Python", "Redis"]}
+        ]
+      },
+      "skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "Redis", "Git", "SQL"],
+      "preferences": {"target_roles": ["Backend Engineer", "Python Developer"], "preferred_locations": ["Bengaluru"], "work_modes": ["onsite", "hybrid", "remote"], "employment_types": ["internship", "full_time"]},
+      "relevance": {"demo-001": 3, "demo-011": 3, "demo-002": 2, "demo-013": 1, "demo-007": 1, "demo-004": 1, "demo-003": 1, "demo-008": 1}
+    },
+    {
+      "id": "ml-student",
+      "profile": {
+        "location": "Bengaluru, India",
+        "summary": "AI/ML undergraduate working on computer vision and deep learning projects.",
+        "education": [{"degree": "B.E. Artificial Intelligence and Machine Learning", "graduation_year": 2027}],
+        "experience": [],
+        "projects": [
+          {"name": "Waste image classifier", "technologies": ["Python", "PyTorch", "OpenCV"], "bullets": ["Trained a CNN for waste classification"]},
+          {"name": "Fight detection", "technologies": ["Python", "TensorFlow"], "bullets": ["Pose-based LSTM deep learning model"]}
+        ]
+      },
+      "skills": ["Python", "PyTorch", "TensorFlow", "Machine Learning", "Deep Learning", "OpenCV", "Pandas", "NumPy", "Scikit-learn", "CNN"],
+      "preferences": {"target_roles": ["Machine Learning Engineer", "Computer Vision Engineer"], "preferred_locations": ["Bengaluru"], "work_modes": ["onsite", "hybrid", "remote"], "employment_types": ["internship", "full_time"]},
+      "relevance": {"demo-012": 3, "demo-003": 3, "demo-004": 2, "demo-010": 1, "demo-005": 1, "demo-011": 1, "demo-001": 1}
+    },
+    {
+      "id": "data-analyst-fresher",
+      "profile": {
+        "location": "Hyderabad, India",
+        "summary": "Recent graduate focused on SQL reporting and dashboards.",
+        "education": [{"degree": "B.Sc. Statistics", "graduation_year": 2026}],
+        "experience": [],
+        "projects": [{"name": "Sales dashboard", "technologies": ["Power BI", "SQL", "Excel"]}]
+      },
+      "skills": ["SQL", "Excel", "Power BI", "Tableau", "Python", "Pandas", "Statistics", "Data Visualization"],
+      "preferences": {"target_roles": ["Data Analyst"], "preferred_locations": ["Hyderabad", "Bengaluru"], "work_modes": ["onsite", "hybrid"], "employment_types": ["internship", "full_time"]},
+      "relevance": {"demo-005": 3, "demo-010": 1, "demo-003": 1}
+    },
+    {
+      "id": "frontend-2y",
+      "profile": {
+        "location": "Pune, India",
+        "summary": "Frontend developer building React and Next.js applications.",
+        "education": [{"degree": "B.Tech Information Technology", "graduation_year": 2023}],
+        "experience": [{"title": "Frontend Developer", "company": "Pixelworks", "kind": "job", "start": "Jan 2024", "end": "Present", "bullets": ["Built React and TypeScript dashboards"]}],
+        "projects": [{"name": "Portfolio site", "technologies": ["Next.js", "Tailwind CSS"]}]
+      },
+      "skills": ["JavaScript", "TypeScript", "React", "Next.js", "HTML", "CSS", "Tailwind CSS", "Jest", "Node.js", "Git"],
+      "preferences": {"target_roles": ["Frontend Developer", "Full Stack Developer"], "preferred_locations": ["Pune"], "work_modes": ["hybrid", "remote"], "employment_types": ["full_time"]},
+      "relevance": {"demo-006": 3, "demo-007": 3}
+    },
+    {
+      "id": "senior-data-scientist",
+      "profile": {
+        "location": "Mumbai, India",
+        "summary": "Data scientist with six years of experience in forecasting and ML pipelines.",
+        "education": [{"degree": "M.Sc. Statistics", "graduation_year": 2020}],
+        "experience": [{"title": "Data Scientist", "company": "Finlytics", "kind": "job", "start": "Jun 2020", "end": "Present", "bullets": ["Built XGBoost and Spark pipelines scheduled with Airflow"]}],
+        "projects": []
+      },
+      "skills": ["Python", "Machine Learning", "Statistics", "SQL", "Spark", "XGBoost", "Airflow", "Pandas", "Scikit-learn", "Deep Learning"],
+      "preferences": {"target_roles": ["Data Scientist", "Machine Learning Engineer"], "preferred_locations": ["Mumbai"], "work_modes": ["hybrid", "onsite"], "employment_types": ["full_time"]},
+      "relevance": {"demo-010": 3, "demo-003": 1, "demo-004": 1}
+    },
+    {
+      "id": "devops-3y",
+      "profile": {
+        "location": "Bengaluru, India",
+        "summary": "DevOps engineer running Kubernetes platforms on AWS.",
+        "education": [{"degree": "B.E. Electronics", "graduation_year": 2022}],
+        "experience": [{"title": "DevOps Engineer", "company": "Cloudnine", "kind": "job", "start": "Aug 2022", "end": "Present", "bullets": ["Managed Kubernetes and Terraform on AWS", "Built CI/CD pipelines"]}],
+        "projects": []
+      },
+      "skills": ["Linux", "Docker", "Kubernetes", "CI/CD", "Terraform", "AWS", "Prometheus", "Grafana", "Bash", "Python"],
+      "preferences": {"target_roles": ["DevOps Engineer", "Site Reliability Engineer"], "preferred_locations": ["Bengaluru"], "work_modes": ["onsite", "hybrid", "remote"], "employment_types": ["full_time"]},
+      "relevance": {"demo-008": 3, "demo-013": 1, "demo-009": 1}
+    }
+  ]
+}

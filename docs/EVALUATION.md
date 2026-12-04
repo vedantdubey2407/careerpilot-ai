@@ -46,7 +46,46 @@ title, company, internship type, project names, certification and achievement co
 recall ≥ 95% and no unexpected skills. That's a regression check on one layout, not a benchmark across
 resume formats.
 
+## Recommendation ranking
+
+`python -m app.evaluation.recommendation [--k 5] [--tune]` (offline; no database needed).
+
+**Dataset:** `backend/evaluation/datasets/recommendation_relevance.json`. Six fictional personas
+(backend student, ML student, data-analyst fresher, frontend developer with 2 years, senior data
+scientist, DevOps engineer with 3 years), each graded 0–3 against all 14 bundled sample postings.
+Grades were written by the developer from the job text before looking at scores for the last five
+personas; the first persona's ranking had been seen during development. The set is small and not
+independently labelled, so it's a regression check, not a benchmark. It runs the production
+normaliser, feature builder and scorer. P/R/MRR count grade ≥ 2 as relevant; NDCG uses the grades.
+
+**Run 1: lexical fallback embedder (`hashing:v1`), 2026-12-04.**
+
+| Ranking | Precision@5 | Recall@5 | MRR | NDCG@5 |
+|---|---|---|---|---|
+| Full score (configured weights) | 0.333 | 0.944 | 1.000 | 0.944 |
+| Skills only | 0.333 | 0.944 | 0.917 | 0.866 |
+| Semantic only | 0.333 | 0.944 | 0.917 | 0.908 |
+| Preference only | 0.367 | 1.000 | 0.917 | 0.913 |
+| Equal weights | 0.333 | 0.944 | 1.000 | 0.954 |
+
+Precision@5 is capped low because most personas have only one or two postings graded ≥ 2 out of 14.
+The full score puts a wanted posting first for every persona (MRR 1.0) and beats each single
+signal on NDCG@5. Equal weights score marginally higher here (0.954 vs 0.944), a difference of one
+swapped low-grade item that this set can't distinguish from noise.
+
+Weight tuning (`--tune`): grid step 0.05 (3,876 combinations), leave-one-persona-out. Weights tuned on
+five personas scored **0.935** NDCG@5 on the held-out one, below the defaults' 0.944. The best in-sample
+weights (skills 0.10, experience 0.05, semantic 0.30, location 0.15, preference 0.40 → 0.971) overfit
+six personas. **Decision: keep the spec's default weights.** Re-run with more personas or real
+feedback data before changing them.
+
+`tests/test_eval_metrics.py` fails CI if the full score drops below NDCG@5 0.90, if any persona's top
+match is unwanted, or if it stops beating skills-only.
+
+**Run 2: real embedding model (fastembed MiniLM).** Not run yet (no model download in the build
+environment). Command: `EMBEDDING_PROVIDER=fastembed python -m app.evaluation.recommendation --tune`.
+
 ## Still to come
 
-Recommendation ranking (NDCG@k, Phase 6), RAG faithfulness and context relevance (Phase 7), agent tool
+RAG faithfulness and context relevance (Phase 7), agent tool
 selection and completion rates (Phase 7), latency and token usage (Phase 10).

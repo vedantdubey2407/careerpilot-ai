@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-04. Current phase: **Phase 5 built and tested offline; provider APIs and embedding model verified live (ingest + real-model eval pending). Next: Phase 6 (recommendations).**
+Last updated: 2026-12-04. Current phase: **Phase 6 (recommendations) done and verified offline. Phase 5 live ingest and real-model evals still pending. Next: Phase 7 (agents and RAG).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -14,8 +14,8 @@ as done unless it was run.
 | 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
-| 6 | Recommendation engine, explanations, feedback | ⏳ Next |
-| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⬜ |
+| 6 | Recommendation engine, explanations, feedback | ✅ Done (see verification; real-model eval pending) |
+| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⏳ Next |
 | 8 | Skill gaps, roadmaps, market insights | ⬜ |
 | 9 | Interviews, application tracker, document generation | ⬜ |
 | 10 | Analytics, observability, advanced features | ⬜ |
@@ -147,7 +147,6 @@ unverified locally (no daemon); CI covers the code paths.
 - Profile corrections cover contact details, summary and skills. Structured editing of individual
   education, experience and project entries is available via `PATCH /profile/candidate`, but there's no
   UI form for it yet.
-- `total_experience_months` isn't computed yet (Phase 6 needs it for experience scoring).
 - An anonymous page load makes one refresh call that returns 401 (expected, but it shows in the browser console).
 - Account deletion endpoint and UI: planned with the memory and privacy work (Phase 7).
 - Candidate and resume-section embeddings are created in Phase 5 alongside job embeddings.
@@ -221,16 +220,52 @@ Verification (this session):
 - ruff, mypy, tsc, eslint, prettier and next build are all clean.
 - **CI:** both GitHub workflows passed for `3dcf322`. The frontend E2E job seeds the labelled sample dataset with the lexical embedder.
 
-## Next steps (Phase 6: recommendations)
+## Phase 6 — verified
 
-1. Compute `total_experience_months` from dated roles; add an experience-compatibility scorer
-   (internships and projects count for freshers; "preferred" experience never disqualifies).
-2. Deterministic scorer: 0.30 skills (required > preferred > mentioned, evidence-weighted), 0.25
-   experience, 0.20 semantic (candidate-profile embedding vs job), 0.15 location, 0.10 preference.
-   Configurable weights, a full stored breakdown, and an explanation.
-3. Candidate profile embedding; recommendation generation; feedback (saved / dismissed / applied /
-   interested / not relevant) that adjusts preference scoring and suppresses dismissed postings.
-4. Matches page with inspectable score breakdowns; ranking evaluation (NDCG@k) on labelled pairs.
+Built and run against PostgreSQL 16 + pgvector and Redis, with the labelled sample postings and the
+lexical embedder (the only offline configuration). Design: docs/AI_ARCHITECTURE.md, "Recommendations".
+
+- **Experience:** `total_experience_months` is now computed from dated roles on resume parse and on
+  profile edits (overlaps merged; internships inside a job not double counted; undated roles skipped
+  and reported).
+- **Scorer** (`app/services/matching/scorer.py`, version `match-v1`): pure functions for the five
+  components (skills by importance and evidence, experience with fresher-safe floors, semantic,
+  location, preference with feedback), configurable weights validated to sum to 1, unavailable
+  components re-weighted rather than scored as zero, and a stored breakdown down to each skill.
+- **Service and API:** `POST /recommendations/generate`, `GET /recommendations` (status filters),
+  `GET /recommendations/{id}` (full calculation), `POST /recommendations/feedback`,
+  `DELETE /recommendations/feedback/{job_id}`. Candidate pool from vector neighbours, shared skills and
+  liked jobs; dismissed / not relevant postings suppressed; title+company de-duplication and a
+  per-company cap; idempotent upserts. Job cards in search and detail now show your match score and
+  feedback. Saving a job from search scores it into your matches.
+- **Frontend:** Matches page (tabs: For you, Not reviewed, Saved, Interested, Applied, Dismissed). Each
+  card shows the score, a bar built from each component's points, matched and missing skills, feedback
+  buttons with undo, and "How this score was calculated" (component table, positives, concerns,
+  per-skill credit). Save on search results, full feedback and match score on job detail. Dashboard
+  links to Matches.
+- **Evaluation:** `python -m app.evaluation.recommendation --tune` on six labelled personas × 14 sample
+  postings. Full score NDCG@5 0.944, MRR 1.000, above every single-signal baseline; leave-one-out tuned
+  weights did worse on held-out personas (0.935), so the defaults stay. Details and caveats in
+  docs/EVALUATION.md. A CI test guards the floor.
+- **Tests:** backend **154 passed** (31 scorer/experience unit tests, 7 recommendation API tests
+  covering generation, explanation, idempotency, feedback suppression and filters, dismissed-company
+  effect, save-from-search, isolation, no-embedding fallback, plus the ranking regression test).
+  Playwright **16 passed** (new: matches need a resume; ranked matches explain themselves, save,
+  dismiss, detail page). ruff, mypy, tsc, eslint, prettier, `next build` and `alembic check` clean.
+
+**Not verified yet:** ranking with the real MiniLM model and on live postings (needs the Phase 5 live
+ingest). Run `EMBEDDING_PROVIDER=fastembed python -m app.evaluation.recommendation --tune`, then
+generate matches for a real profile after a live ingest, and record both here.
+
+## Next steps (Phase 7: agents and RAG)
+
+1. Document chunking and embeddings for resumes, saved jobs and career documents (`document_chunks`),
+   with hybrid retrieval and source references.
+2. LangGraph orchestrator with tool-calling agents (profile, job search, matching, skill gaps) using the
+   existing services as tools; Postgres checkpointer.
+3. Streaming assistant endpoint and Assistant page; answers cite sources and say when context is missing.
+4. Consent-gated persistent memory with a review/delete page.
+5. Evaluation: retrieval relevance, answer faithfulness, tool-selection accuracy.
 
 ## How to run what exists
 

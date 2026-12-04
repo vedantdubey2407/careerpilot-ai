@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -119,6 +119,14 @@ class Settings(BaseSettings):
     WEIGHT_SEMANTIC: float = 0.20
     WEIGHT_LOCATION: float = 0.15
     WEIGHT_PREFERENCE: float = 0.10
+    # Cosine similarity is mapped linearly onto 0–100 between these bounds (per embedder type).
+    MATCH_SEMANTIC_FLOOR: float = 0.10
+    MATCH_SEMANTIC_CEIL: float = 0.60
+    MATCH_SEMANTIC_FLOOR_LEXICAL: float = 0.05
+    MATCH_SEMANTIC_CEIL_LEXICAL: float = 0.45
+    MATCH_POOL_SIZE: int = 300  # candidate postings scored per generation
+    MATCH_STORE_LIMIT: int = 50  # recommendations kept per user
+    MATCH_MAX_PER_COMPANY: int = 3  # diversity cap
 
     @field_validator(
         "CORS_ORIGINS",
@@ -139,6 +147,34 @@ class Settings(BaseSettings):
                 return json.loads(v)
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
+
+    @model_validator(mode="after")
+    def _check_weights(self) -> Settings:
+        ws = [
+            self.WEIGHT_SKILLS,
+            self.WEIGHT_EXPERIENCE,
+            self.WEIGHT_SEMANTIC,
+            self.WEIGHT_LOCATION,
+            self.WEIGHT_PREFERENCE,
+        ]
+        if any(w < 0 for w in ws) or abs(sum(ws) - 1.0) > 1e-6:
+            raise ValueError(f"WEIGHT_* must be non-negative and sum to 1.0 (got {sum(ws):.4f})")
+        if not self.MATCH_SEMANTIC_FLOOR < self.MATCH_SEMANTIC_CEIL:
+            raise ValueError("MATCH_SEMANTIC_FLOOR must be below MATCH_SEMANTIC_CEIL")
+        if not self.MATCH_SEMANTIC_FLOOR_LEXICAL < self.MATCH_SEMANTIC_CEIL_LEXICAL:
+            raise ValueError("MATCH_SEMANTIC_FLOOR_LEXICAL must be below MATCH_SEMANTIC_CEIL_LEXICAL")
+        return self
+
+    def match_weights(self):
+        from app.services.matching.scorer import Weights
+
+        return Weights(
+            skills=self.WEIGHT_SKILLS,
+            experience=self.WEIGHT_EXPERIENCE,
+            semantic=self.WEIGHT_SEMANTIC,
+            location=self.WEIGHT_LOCATION,
+            preference=self.WEIGHT_PREFERENCE,
+        )
 
     @property
     def is_production(self) -> bool:

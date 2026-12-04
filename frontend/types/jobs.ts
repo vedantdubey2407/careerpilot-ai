@@ -52,7 +52,13 @@ export interface JobCard {
   preferred_skills: string[];
   mentioned_skills: string[];
   overlap: SkillOverlap | null;
+  /** Your match score for this job, if it's in your latest generated matches. */
+  match_score?: number | null;
+  /** Your latest feedback on this job. */
+  feedback?: FeedbackType | null;
 }
+
+export type FeedbackType = "saved" | "interested" | "applied" | "dismissed" | "not_relevant";
 
 export interface SearchExplanation {
   score: number;

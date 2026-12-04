@@ -151,6 +151,44 @@ flowchart LR
   (`remote_ok`), recency, and skills after "requiring/with/using" become must-mention filters. The
   rest becomes the free-text query.
 
+## Recommendations (`services/matching/`, scoring version `match-v1`)
+
+Deterministic and inspectable: no LLM is involved in ranking or in the explanation text.
+
+`MATCH = Σ effective_weight × component`, each component 0–100, configured weights 0.30 skills /
+0.25 experience / 0.20 semantic / 0.15 location / 0.10 preference (`WEIGHT_*`, validated to sum to 1).
+A component that can't be computed (no embedding; a posting with no recognisable skills) is marked
+unavailable and its weight is shared among the others, so missing data is never scored as zero.
+
+- **Skills:** each posting skill is weighted by importance (required 1.0, preferred 0.5, mentioned 0.2)
+  and credited by strength on the candidate side: assessed level if any (strong 1.0, intermediate 0.85,
+  needs improvement 0.5), otherwise 1.0 if the skill appears in a project or role (technologies, bullets,
+  titles, matched with the skill taxonomy), 0.85 if the user added it, 0.75 if only listed.
+  Score = credited weight / total weight.
+- **Experience** (`experience.py`): dated roles are parsed ("Jun 2025", "06/2025", "2024", "Present"),
+  overlaps merged, internships inside a full-time job not double counted, undated roles not counted.
+  Effective years = full-time months + ½ internship months. `total_experience_months` is stored on the
+  candidate profile. Level comes from the user's stated level, else from effective years (a student with
+  a future graduation year is internship level). The score averages a level-gap fit, a years fit
+  (shortfall costs 25 points/year, floored at 20, +10 with 2+ projects when ≤2 years short, so
+  freshers are never zeroed out), and a hard PhD requirement check. Internships fit students and
+  entry-level candidates. A posting stating no level or years is neutral (70).
+- **Semantic:** cosine similarity between the candidate embedding (target roles, headline, summary,
+  skills, role titles, projects; no contact details) and the posting's `combined` embedding, mapped
+  linearly from `MATCH_SEMANTIC_FLOOR..CEIL` to 0..100 (separate bounds for the lexical fallback).
+  With MiniLM, a related pair measured 0.48 and an unrelated pair 0.05 (live check, 2026-12-04).
+- **Location:** preferred cities with synonyms, same-country fallback, remote roles open to the
+  candidate's region, and work-mode preference (a role in the right city but the wrong mode is capped).
+- **Preference:** employment type and target-role token overlap, plus feedback: +30 × (max similarity to a
+  saved / interested / applied posting − 0.3) and −30 × (max similarity to a dismissed / not relevant
+  posting − 0.3), −10 for a company you dismissed, +5 for one you liked; the adjustment is clamped to
+  −25..+15.
+
+Generation pools up to `MATCH_POOL_SIZE` postings (nearest by embedding, plus postings sharing a skill,
+plus liked ones), excludes dismissed / not relevant ones, scores them, de-duplicates identical
+title + company, caps `MATCH_MAX_PER_COMPANY` per company, and upserts the top `MATCH_STORE_LIMIT` with
+the full breakdown, weights and scoring version. Stale rows are removed; regeneration is idempotent.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so
@@ -160,5 +198,8 @@ flowchart LR
 - Search relevance with a real embedding model hasn't been measured yet (docs/EVALUATION.md).
 - De-duplication is exact on normalised company + title + city; near-duplicates with reworded titles
   aren't merged.
+- Recommendation weights and component formulas are hand-set; the persona evaluation (docs/EVALUATION.md)
+  is too small to tune them, and it didn't justify changing them.
+- Feedback adjusts the preference component only; it doesn't yet retrain anything or reweight skills.
 - Role keyword baselines are curated, not measured. Phase 8 replaces them with demand computed from
   ingested postings.

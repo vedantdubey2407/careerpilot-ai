@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 
 import { JobBadges, JobFacts, SkillOverlapRow } from "@/components/jobs/job-meta";
+import { Button } from "@/components/ui/button";
+import { useJobFeedback } from "@/hooks/use-recommendations";
 import type { JobCard, SearchExplanation } from "@/types/jobs";
 
 function Why({ e, semantic }: { e: SearchExplanation; semantic: boolean }) {
@@ -39,6 +42,31 @@ function Why({ e, semantic }: { e: SearchExplanation; semantic: boolean }) {
   );
 }
 
+function SaveButton({ job }: { job: JobCard }) {
+  const fb = useJobFeedback();
+  const saved = job.feedback === "saved";
+  return (
+    <Button
+      size="sm"
+      variant={saved ? "secondary" : "ghost"}
+      aria-pressed={saved}
+      disabled={fb.isPending}
+      onClick={() =>
+        fb.mutate(
+          { jobId: job.id, feedback: saved ? null : "saved" },
+          {
+            onSuccess: () => toast(saved ? "Removed from saved" : "Saved to your matches"),
+            onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save that."),
+          },
+        )
+      }
+    >
+      {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+      {saved ? "Saved" : "Save"}
+    </Button>
+  );
+}
+
 export function JobResult({
   job,
   explanation,
@@ -59,20 +87,35 @@ export function JobResult({
           </h3>
           <p className="text-sm">{job.company}</p>
         </div>
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline"
-        >
-          Original posting <ExternalLink className="size-3.5" aria-hidden />
-          <span className="sr-only">(opens on {job.attribution})</span>
-        </a>
+        <div className="flex shrink-0 items-center gap-3">
+          {job.match_score != null && (
+            <Link
+              href="/recommendations"
+              className="tabular text-sm text-muted-foreground hover:text-foreground"
+              title="Your match score for this job"
+            >
+              Match{" "}
+              <span className="font-display text-xl font-semibold text-foreground">{Math.round(job.match_score)}</span>
+            </Link>
+          )}
+          <a
+            href={job.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline"
+          >
+            Original posting <ExternalLink className="size-3.5" aria-hidden />
+            <span className="sr-only">(opens on {job.attribution})</span>
+          </a>
+        </div>
       </div>
       <JobFacts job={job} />
       <JobBadges job={job} />
       <SkillOverlapRow job={job} />
-      {explanation && explanation.score > 0 && <Why e={explanation} semantic={semantic} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {explanation && explanation.score > 0 ? <Why e={explanation} semantic={semantic} /> : <span />}
+        <SaveButton job={job} />
+      </div>
     </article>
   );
 }

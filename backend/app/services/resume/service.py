@@ -15,6 +15,7 @@ from app.integrations.storage import StorageError, get_storage
 from app.models import CandidateProfile, CandidateSkill, Resume, ResumeVersion, UserProfile
 from app.models.enums import ResumeStatus, SkillLevel
 from app.repositories.resume_repository import CandidateRepository, ResumeRepository
+from app.services.matching.experience import summarize_experience
 from app.services.resume import export as exporter
 from app.services.resume.analysis import AnalysisReport, analyze
 from app.services.resume.files import ResumeFileError, extract_text, mime_for, validate_upload
@@ -168,7 +169,8 @@ class ResumeService:
             profile.extraction_confidence = {k: v.model_dump() for k, v in parsed.confidence.items()}
             profile.missing_fields = list(parsed.missing_fields)
         profile.resume_version_id = version.id
-        profile.total_experience_months = None  # computed in the matching phase from dated roles
+        exp = summarize_experience(profile.experience or [])
+        profile.total_experience_months = exp.total_months if exp.dated_roles else None
 
         # Resume-derived skills are replaced; skills the user added by hand are kept.
         await self.cand.delete_skills(user_id, source="resume")

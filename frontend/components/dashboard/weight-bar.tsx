@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const PARTS = [
+export const PARTS = [
   { key: "skills", label: "Skills", note: "required and preferred skills found in your resume" },
   { key: "experience", label: "Experience", note: "level, years, internships and projects" },
   { key: "semantic", label: "Semantic fit", note: "embedding similarity of profile and posting" },
@@ -18,6 +18,15 @@ export const DEFAULT_WEIGHTS: Weights = {
   preference: 0.1,
 };
 
+/** One colour per component, in PARTS order. Skills (largest) carries the amber signal. */
+export const SHADES = [
+  "bg-signal",
+  "bg-[#14213d] dark:bg-[#c9d3e6]",
+  "bg-[#3b5288]",
+  "bg-[#7a8db5]",
+  "bg-[#b8c4dc]",
+] as const;
+
 /** The real match-score formula as a proportional bar. Skills (largest) carries the amber signal. */
 export function WeightBar({
   weights,
@@ -28,7 +37,7 @@ export function WeightBar({
   className?: string;
   compact?: boolean;
 }) {
-  const shades = ["bg-signal", "bg-[#14213d] dark:bg-[#c9d3e6]", "bg-[#3b5288]", "bg-[#7a8db5]", "bg-[#b8c4dc]"];
+  const shades = SHADES;
   return (
     <figure className={cn("w-full", className)}>
       <div

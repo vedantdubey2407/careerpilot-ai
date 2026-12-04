@@ -45,8 +45,7 @@ export const NAV: NavItem[] = [
     href: "/recommendations",
     label: "Matches",
     icon: Gauge,
-    live: false,
-    phase: 6,
+    live: true,
     description: "Ranked jobs with a full score breakdown: skills, experience, semantic fit, location and preferences.",
   },
   {

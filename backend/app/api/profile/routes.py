@@ -10,6 +10,7 @@ from app.repositories.resume_repository import CandidateRepository
 from app.schemas.auth import UserOut
 from app.schemas.profile import PreferencesUpdate, ProfileResponse, ProfileUpdate, UserProfileOut
 from app.schemas.resume import CandidateProfileOut, CandidateProfileUpdate
+from app.services.matching.experience import summarize_experience
 from app.services.skills.taxonomy import get_taxonomy
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -95,6 +96,9 @@ async def update_candidate(body: CandidateProfileUpdate, db: DB, user: CurrentUs
     skills = data.pop("skills", None)
     for k, v in data.items():
         setattr(profile, k, v)
+    if "experience" in data:
+        exp = summarize_experience(profile.experience or [])
+        profile.total_experience_months = exp.total_months if exp.dated_roles else None
     if data:
         profile.user_corrected = True
         conf = dict(profile.extraction_confidence or {})

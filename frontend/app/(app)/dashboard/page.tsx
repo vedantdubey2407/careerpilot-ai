@@ -176,13 +176,18 @@ export default function DashboardPage() {
                     ? "Only invented sample jobs are loaded on this server (for demos). Real postings appear once a job source is connected."
                     : sources === 0
                       ? "No job sources are connected on this server yet, so there are no live postings to search. Sample jobs won't be shown in their place."
-                      : `${sources} job source${sources > 1 ? "s" : ""} connected. Search in plain words and see which required skills are already on your profile. Ranked match scores arrive in build phase 6.`
+                      : `${sources} job source${sources > 1 ? "s" : ""} connected. Search in plain words, or open Matches for jobs ranked against your resume.`
                 }
                 action={
                   sources > 0 || sampleOnly ? (
-                    <Button asChild size="sm" variant="outline">
-                      <Link href="/jobs">Search jobs</Link>
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button asChild size="sm">
+                        <Link href="/recommendations">See matches</Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href="/jobs">Search jobs</Link>
+                      </Button>
+                    </div>
                   ) : undefined
                 }
               />
@@ -200,8 +205,8 @@ export default function DashboardPage() {
               How matches are scored
             </h2>
             <p className="mt-1 mb-5 text-sm text-muted-foreground">
-              Each match score is a weighted sum of five parts, and you&apos;ll be able to open any score to see all
-              five. These are the weights this server uses.
+              Each match score is a weighted sum of five parts, and you can open any score on the Matches page to see
+              all five. These are the weights this server uses.
             </p>
             <WeightBar weights={system.data?.scoring_weights ?? DEFAULT_WEIGHTS} compact />
           </section>

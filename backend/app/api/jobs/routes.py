@@ -29,8 +29,14 @@ from app.services.jobs.ingestion import IngestionService
 from app.services.jobs.presenter import TERMS, to_card, to_detail, user_skill_names
 from app.services.jobs.query_parser import SearchCriteria, parse_query
 from app.services.jobs.search import hybrid_search, similar_jobs
+from app.services.matching.service import RecommendationService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+def _decorate(card: JobCard, scores: dict, fbs: dict) -> JobCard:
+    card.match_score, card.feedback = scores.get(card.id), fbs.get(card.id)
+    return card
 
 
 async def _search(body: SearchRequest, db, user) -> SearchResponse:
@@ -44,9 +50,10 @@ async def _search(body: SearchRequest, db, user) -> SearchResponse:
         db, criteria, mode=body.mode, limit=body.page_size, offset=(body.page - 1) * body.page_size
     )
     mine = await user_skill_names(db, user.id)
+    scores, fbs = await RecommendationService(db).for_jobs(user.id, [j.id for j, _ in res.jobs])
     hits = [
         SearchHit(
-            job=to_card(job, mine),
+            job=_decorate(to_card(job, mine), scores, fbs),
             explanation=SearchExplanation(
                 score=round(e.score, 6),
                 keyword_rank=e.keyword_rank,
@@ -117,7 +124,9 @@ async def list_jobs(
     )
     res = await hybrid_search(db, c, limit=page_size, offset=(page - 1) * page_size)
     mine = await user_skill_names(db, user.id)
-    return Page(items=[to_card(j, mine) for j, _ in res.jobs], total=res.total, page=page, page_size=page_size)
+    scores, fbs = await RecommendationService(db).for_jobs(user.id, [j.id for j, _ in res.jobs])
+    items = [_decorate(to_card(j, mine), scores, fbs) for j, _ in res.jobs]
+    return Page(items=items, total=res.total, page=page, page_size=page_size)
 
 
 @router.get("/sources", response_model=list[SourceStatus])
@@ -178,4 +187,7 @@ async def get_job(job_id: uuid.UUID, db: DB, user: CurrentUser) -> JobDetail:
     if job is None or (job.is_demo and not get_settings().DEMO_JOBS_ENABLED):
         raise NotFoundError("Job not found")
     mine = await user_skill_names(db, user.id)
-    return to_detail(job, mine, await similar_jobs(db, job))
+    detail = to_detail(job, mine, await similar_jobs(db, job))
+    scores, fbs = await RecommendationService(db).for_jobs(user.id, [job.id])
+    detail.match_score, detail.feedback = scores.get(job.id), fbs.get(job.id)
+    return detail

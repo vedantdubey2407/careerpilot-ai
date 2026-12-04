@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 
 import { JobBadges, JobFacts } from "@/components/jobs/job-meta";
+import { FeedbackActions } from "@/components/matches/feedback-actions";
+import { band } from "@/components/matches/score-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -115,8 +117,20 @@ export default function JobDetailPage() {
                   {job.expires_at ? ` (removed ${relativeDate(job.expires_at)})` : ""}.
                 </p>
               )}
-              <h1 className="text-4xl font-semibold">{job.title}</h1>
-              <p className="text-lg">{job.company}</p>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="text-4xl font-semibold">{job.title}</h1>
+                  <p className="text-lg">{job.company}</p>
+                </div>
+                {job.match_score != null && (
+                  <Link href="/recommendations" className="text-right hover:text-primary">
+                    <span className="tabular block font-display text-5xl leading-none font-semibold">
+                      {Math.round(job.match_score)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{band(job.match_score).word} match</span>
+                  </Link>
+                )}
+              </div>
               <JobFacts job={job} />
               <JobBadges job={job} />
               <div className="flex flex-wrap gap-2 pt-2">
@@ -127,6 +141,7 @@ export default function JobDetailPage() {
                   </a>
                 </Button>
               </div>
+              <FeedbackActions jobId={job.id} current={job.feedback} className="pt-1" />
             </header>
             <Skills job={job} />
             <section aria-labelledby="desc-h">
