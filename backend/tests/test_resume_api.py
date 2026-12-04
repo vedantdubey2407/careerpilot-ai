@@ -60,8 +60,9 @@ async def test_upload_rejections(client, auth_headers):
     h = await _user(client, auth_headers, "rej@example.com")
     r = await _upload(client, h, b"hello, I am a text file", "cv.pdf")
     assert r.status_code == 415 and r.json()["error"]["code"] == "unsupported_type"
-    assert (await _upload(client, h)).status_code == 201
-    dup = await _upload(client, h, name="renamed.pdf")
+    pdf = build_pdf()
+    assert (await _upload(client, h, pdf)).status_code == 201
+    dup = await _upload(client, h, pdf, name="renamed.pdf")
     assert dup.status_code == 409 and dup.json()["error"]["code"] == "duplicate_resume"
     big = await _upload(client, h, b"%PDF-" + b"0" * (6 * 1024 * 1024))
     assert big.status_code == 413

@@ -7,6 +7,7 @@ parser should find, so tests can measure extraction accuracy rather than just "d
 from __future__ import annotations
 
 import io
+from datetime import UTC, datetime
 from pathlib import Path
 
 FONT_DIR = Path(__file__).resolve().parents[2] / "app" / "assets" / "fonts"
@@ -139,6 +140,8 @@ def build_pdf(lines: list[str] | None = None) -> bytes:
     from fpdf import FPDF
 
     pdf = FPDF(format="A4")
+    # Fixed timestamp so the same content always produces identical bytes (and the same hash).
+    pdf.set_creation_date(datetime(2026, 1, 1, tzinfo=UTC))
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_page()
     pdf.add_font("DejaVu", "", str(FONT_DIR / "DejaVuSans.ttf"))
