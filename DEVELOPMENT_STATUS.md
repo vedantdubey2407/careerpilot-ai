@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-04. Current phase: **Phase 5 built and tested offline. Live verification pending (see below). Next: Phase 6 (recommendations).**
+Last updated: 2026-12-04. Current phase: **Phase 5 built and tested offline; provider APIs and embedding model verified live (ingest + real-model eval pending). Next: Phase 6 (recommendations).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -13,7 +13,7 @@ as done unless it was run.
 | 2 | FastAPI, Postgres+pgvector, Redis, SQLAlchemy, Alembic, auth, Compose, health | ✅ Done — see verification |
 | 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
-| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. ⚠️ Live check pending |
+| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
 | 6 | Recommendation engine, explanations, feedback | ⏳ Next |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⬜ |
 | 8 | Skill gaps, roadmaps, market insights | ⬜ |
@@ -152,35 +152,33 @@ unverified locally (no daemon); CI covers the code paths.
 - Account deletion endpoint and UI: planned with the memory and privacy work (Phase 7).
 - Candidate and resume-section embeddings are created in Phase 5 alongside job embeddings.
 
-## ⚠️ Live verification: run this first in a new session
+## Phase 5 — live check results (2026-12-04)
 
-The build session had no internet access beyond package registries, so Phase 5 was tested against
-recorded response shapes and the bundled sample dataset only. Network access for these hosts was added
-to the cloud environment afterwards and applies to **new** sessions: remotive.com, www.arbeitnow.com,
-boards-api.greenhouse.io, api.lever.co, api.eu.lever.co, api.adzuna.com, huggingface.co (+ CDN hosts).
+Run by the project owner with `infrastructure/scripts/live_check.py` on a Windows laptop (Python 3.13.5,
+httpx 0.28.1). It's read-only; it checks connectivity, field names and boards. It does **not** run the ingest.
 
-**Shortcut for steps 1–3 and the model download, on any machine with internet:**
-`pip install httpx fastembed && python infrastructure/scripts/live_check.py`. It's read-only and prints a
-report: connectivity, real field names vs the connectors, which Greenhouse/Lever boards exist and have
-India/remote engineering roles, and whether the fastembed model loads.
+| Check | Result |
+|---|---|
+| Remotive | 200 in 228 ms, 15 jobs, all expected fields present (salary is free text, e.g. `$3.5k–$5k/month`) |
+| Arbeitnow | 200 in 395 ms, 300 jobs/page, `links.next` present, fields match; `created_at` is Unix seconds; `job_types` can be German (`Werkstudent`), already mapped to part-time |
+| Greenhouse | 8 of 12 candidate boards live with relevant roles: groww (2), rubrik (22), databricks (60), stripe (32), gitlab (79), anthropic (47), airbnb (20), coinbase (109). razorpay, postman, browserstack: 404. figma: 0 relevant. `content` is HTML-escaped (the connector unescapes it); `company_name` and `first_published` present |
+| Lever | 4 sites with relevant roles, all on the US host: cred (1), meesho (12), zeta (13), paytm (7). atlan and sprinklr: not found on either host. `salaryRange` appears on some sites (paytm, spotify, leverdemo) |
+| Adzuna | Not checked (no key) |
+| Embedding model | fastembed `sentence-transformers/all-MiniLM-L6-v2` downloaded (~91 MB) and loaded in 12.6 s, dim 384 (matches the schema). Cosine similarity: related pair 0.483, unrelated pair 0.051. The 0.25 floor sits between them, but one pair isn't a tuning basis |
 
-Checklist for the next session (record actual results here, then remove this section):
-1. **Connectivity:** `curl -s -o /dev/null -w "%{http_code}" https://remotive.com/api/remote-jobs?limit=1`
-   (and likewise for each host). Expect 200, not `403 agent proxy`.
-2. **Contracts:** fetch one real response per provider. Confirm the field names used in
-   `app/integrations/jobs/*.py` and `tests/fixtures/provider_responses.py` still match. Fix and re-test
-   any drift.
-3. **Pick real boards:** find 3–5 Greenhouse tokens and Lever sites with India/remote engineering roles.
-   Verify each returns 200 before adding it to `.env`.
-4. **Ingest:** `REMOTIVE_ENABLED=true ARBEITNOW_ENABLED=true GREENHOUSE_BOARDS=... LEVER_COMPANIES=...
-   EMBEDDING_PROVIDER=fastembed python -m app.cli ingest`. Record the counts, failures and the time
-   the fastembed model download takes.
-5. **Real-model evaluation:** run the retrieval evaluation against the sample dataset with fastembed.
-   Record the table in docs/EVALUATION.md (Run 2), and tune `SEARCH_MIN_SIMILARITY` from the
-   similarity distribution of relevant vs non-relevant hits.
-6. **Spot-check search on live jobs:** run the spec example query plus 4 more, and note quality
-   problems honestly.
-7. If an Adzuna key is available, run the same checks for Adzuna (India).
+**Contract drift:** none. All connector field names matched; no code changes needed.
+The confirmed boards are now in `.env.example`.
+
+**Windows note:** without Developer Mode, the Hugging Face cache can't create symlinks. The first
+download attempt logs `WinError 1314`, then fastembed falls back and succeeds. Docker or WSL avoids this.
+
+### Still pending (needs a networked machine with the database: `docker compose up`)
+1. **Ingest:** `REMOTIVE_ENABLED=true ARBEITNOW_ENABLED=true EMBEDDING_PROVIDER=fastembed python -m app.cli ingest`
+   (boards from `.env.example`). Record counts, failures and timing.
+2. **Real-model evaluation:** `python -m app.evaluation.retrieval` with fastembed. Record Run 2 in
+   docs/EVALUATION.md and tune `SEARCH_MIN_SIMILARITY` from the relevant vs non-relevant distribution.
+3. **Search spot-check on live jobs:** the spec example query plus 4 more; note quality issues honestly.
+4. **Adzuna (India):** the same checks once a key is available.
 
 ## Phase 5 — built and tested offline
 

@@ -67,8 +67,8 @@ results: `/ready` reports configuration status for each integration.
   shows them, an explained quality score, guarded AI rewrites, role-tailored versions, PDF/DOCX export.
 - **Job discovery:** connectors for Remotive, Arbeitnow, Greenhouse, Lever and Adzuna (each provider's
   terms honoured), idempotent ingestion with de-duplication and expiry, and natural-language search
-  combining keyword and semantic retrieval with an explanation per result. Live-data verification is
-  pending: see DEVELOPMENT_STATUS.md.
+  combining keyword and semantic retrieval with an explanation per result. Provider APIs and the
+  embedding model have been checked live; a full live ingest is still pending (see DEVELOPMENT_STATUS.md).
 
 See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
 
