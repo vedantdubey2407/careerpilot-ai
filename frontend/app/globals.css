@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * CareerPilot tokens.
+ * ink #14213D · paper #F6F8FB · route #2F5BEA · signal #F2A900 · moss #2E7D5B · rust #B3412E
+ * Signal amber is reserved for scores and progress — the one loud thing.
+ */
+:root {
+  --radius: 0.5rem;
+  --background: #f6f8fb;
+  --foreground: #14213d;
+  --card: #ffffff;
+  --card-foreground: #14213d;
+  --popover: #ffffff;
+  --popover-foreground: #14213d;
+  --primary: #2f5bea;
+  --primary-foreground: #ffffff;
+  --secondary: #e8edf5;
+  --secondary-foreground: #14213d;
+  --muted: #eef2f7;
+  --muted-foreground: #556178;
+  --accent: #e3e9fb;
+  --accent-foreground: #14213d;
+  --destructive: #b3412e;
+  --border: #d9e0ea;
+  --input: #c9d2df;
+  --ring: #2f5bea;
+  --signal: #f2a900;
+  --signal-foreground: #14213d;
+  --moss: #2e7d5b;
+  --rust: #b3412e;
+  --sidebar: #14213d;
+  --sidebar-foreground: #c9d3e6;
+  --sidebar-active: #ffffff;
+  --sidebar-border: #24345a;
+}
+
+.dark {
+  --background: #0d1526;
+  --foreground: #e7ecf4;
+  --card: #131e33;
+  --card-foreground: #e7ecf4;
+  --popover: #131e33;
+  --popover-foreground: #e7ecf4;
+  --primary: #6d8df5;
+  --primary-foreground: #0d1526;
+  --secondary: #1b2843;
+  --secondary-foreground: #e7ecf4;
+  --muted: #17223a;
+  --muted-foreground: #9aa7bf;
+  --accent: #1f2d4d;
+  --accent-foreground: #e7ecf4;
+  --destructive: #e0715d;
+  --border: #243252;
+  --input: #2c3c60;
+  --ring: #6d8df5;
+  --signal: #f5b82e;
+  --signal-foreground: #0d1526;
+  --moss: #5fbf91;
+  --rust: #e0715d;
+  --sidebar: #0a111f;
+  --sidebar-foreground: #9aa7bf;
+  --sidebar-active: #ffffff;
+  --sidebar-border: #1b2843;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-moss: var(--moss);
+  --color-rust: var(--rust);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-border: var(--sidebar-border);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "IBM Plex Sans", ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings:
+      "ss01",
+      "tnum" 0;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

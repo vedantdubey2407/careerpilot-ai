@@ -102,3 +102,21 @@ async def test_auth_rate_limit(client, monkeypatch):
     get_settings.cache_clear()
     assert codes[:3] == [401, 401, 401]
     assert 429 in codes[3:]
+
+
+async def test_refresh_not_subject_to_strict_auth_limit(client, monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
+    from app.config import get_settings
+    from app.main import create_app
+
+    tokens = await register_and_login(client, "rl@example.com")
+    monkeypatch.setenv("AUTH_RATE_LIMIT_PER_MINUTE", "2")
+    get_settings.cache_clear()
+    async with AsyncClient(transport=ASGITransport(app=create_app()), base_url="http://test") as c:
+        token = tokens["refresh_token"]
+        for _ in range(4):
+            r = await c.post("/api/v1/auth/refresh", json={"refresh_token": token})
+            assert r.status_code == 200, r.text
+            token = r.json()["refresh_token"]
+    get_settings.cache_clear()

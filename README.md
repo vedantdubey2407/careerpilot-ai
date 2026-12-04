@@ -46,6 +46,7 @@ repositories live in separate modules (see `docs/ARCHITECTURE.md`).
 ```bash
 cp .env.example .env   # set JWT_SECRET_KEY and SECRET_KEY at minimum
 docker compose up --build
+# App:  http://localhost:3000
 # API:  http://localhost:8000/docs
 # Ready check (reports which integrations are configured): http://localhost:8000/ready
 ```
@@ -75,7 +76,11 @@ results: `/ready` reports configuration status for each integration.
 
 ## Screenshots
 
-_Added once the frontend lands (Phase 3+)._
+| Landing | Dashboard |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard-light.png) |
+| Onboarding | Dashboard (dark) |
+| ![Onboarding](docs/screenshots/onboarding.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) |
 
 ## Known limitations
 

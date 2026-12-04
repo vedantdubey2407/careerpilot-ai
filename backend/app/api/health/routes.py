@@ -9,6 +9,41 @@ from app.core.redis import get_redis
 from app.database.session import get_sessionmaker
 
 router = APIRouter(tags=["health"])
+system_router = APIRouter(prefix="/system", tags=["system"])
+
+
+def integration_status() -> dict:
+    """Which integrations are configured. Booleans and public identifiers only, never secrets."""
+    s = get_settings()
+    return {
+        "llm": {"configured": s.llm_configured, "provider": s.LLM_PROVIDER},
+        "embeddings": {"provider": s.EMBEDDING_PROVIDER, "model": s.EMBEDDING_MODEL, "dim": s.EMBEDDING_DIM},
+        "job_providers": {
+            "adzuna": bool(s.ADZUNA_APP_ID and s.ADZUNA_APP_KEY),
+            "remotive": s.REMOTIVE_ENABLED,
+            "arbeitnow": s.ARBEITNOW_ENABLED,
+            "greenhouse": bool(s.GREENHOUSE_BOARDS),
+            "lever": bool(s.LEVER_COMPANIES),
+            "demo_dataset": s.DEMO_JOBS_ENABLED,
+        },
+        "storage": s.STORAGE_PROVIDER,
+    }
+
+
+@system_router.get("/status")
+async def system_status() -> dict:
+    """Public configuration status the UI uses to label unavailable features honestly."""
+    s = get_settings()
+    return {
+        "integrations": integration_status(),
+        "scoring_weights": {
+            "skills": s.WEIGHT_SKILLS,
+            "experience": s.WEIGHT_EXPERIENCE,
+            "semantic": s.WEIGHT_SEMANTIC,
+            "location": s.WEIGHT_LOCATION,
+            "preference": s.WEIGHT_PREFERENCE,
+        },
+    }
 
 
 @router.get("/health")
@@ -20,7 +55,6 @@ async def health() -> dict:
 @router.get("/ready")
 async def ready() -> JSONResponse:
     """Readiness: dependencies reachable, pgvector installed. Also reports integration config honestly."""
-    s = get_settings()
     checks: dict[str, dict] = {}
     ok = True
     try:
@@ -40,19 +74,7 @@ async def ready() -> JSONResponse:
         checks["redis"] = {"ok": False, "error": type(exc).__name__}
         ok = False
 
-    integrations = {
-        "llm": {"configured": s.llm_configured, "provider": s.LLM_PROVIDER},
-        "embeddings": {"provider": s.EMBEDDING_PROVIDER, "model": s.EMBEDDING_MODEL, "dim": s.EMBEDDING_DIM},
-        "job_providers": {
-            "adzuna": bool(s.ADZUNA_APP_ID and s.ADZUNA_APP_KEY),
-            "remotive": s.REMOTIVE_ENABLED,
-            "arbeitnow": s.ARBEITNOW_ENABLED,
-            "greenhouse": bool(s.GREENHOUSE_BOARDS),
-            "lever": bool(s.LEVER_COMPANIES),
-            "demo_dataset": s.DEMO_JOBS_ENABLED,
-        },
-        "storage": s.STORAGE_PROVIDER,
-    }
+    integrations = integration_status()
     return JSONResponse(
         {"status": "ready" if ok else "not_ready", "checks": checks, "integrations": integrations},
         status_code=200 if ok else 503,

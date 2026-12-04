@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-04 · Current phase: **Phase 2 complete → next: Phase 3 (frontend foundation)**
+Last updated: 2026-12-04. Current phase: **Phase 3 complete. Next: Phase 4 (resume intelligence).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -11,8 +11,8 @@ as done unless it was run.
 |---|---|---|
 | 1 | Repo inspection, structure, architecture plan, DB design | ✅ Done (repo was empty) |
 | 2 | FastAPI, Postgres+pgvector, Redis, SQLAlchemy, Alembic, auth, Compose, health | ✅ Done — see verification |
-| 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ⏳ Next |
-| 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ⬜ |
+| 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
+| 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ⏳ Next |
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ⬜ |
 | 6 | Recommendation engine, explanations, feedback | ⬜ |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⬜ |
@@ -60,21 +60,60 @@ environment). The CI workflow runs the backend suite against `pgvector/pgvector:
 | Job providers | Config only. Each provider's terms/rate limits to be verified before implementation in Phase 5. |
 | Object storage | Config only. Local + S3-compatible adapters in Phase 4. |
 
-## Next steps (Phase 3)
+## Phase 3 — verified
 
-1. Scaffold Next.js (App Router, TS strict, Tailwind, shadcn/ui, TanStack Query, RHF + Zod).
-2. API client with access token in memory + silent refresh via httpOnly cookie.
-3. Landing, register, login, onboarding (writes `PATCH /profile` + `/profile/preferences`).
-4. App shell (sidebar, theme toggle), dashboard with real empty states.
-5. Add `frontend` service to Compose and a frontend CI job (typecheck, lint, build).
+- Next.js 15 (App Router), TypeScript strict, Tailwind v4, shadcn/ui components (Radix), TanStack Query,
+  React Hook Form + Zod, sonner toasts, next-themes (light and dark), lucide icons.
+- Pages that work end to end: landing, register, login, three-step onboarding, dashboard, settings.
+  The ten module pages not built yet (resume, jobs, matches, assistant, skill gaps, roadmap, interviews,
+  applications, analytics, memory) show a clear "not available yet, ships in phase N" state with no sample data.
+- Auth: the access token is kept in memory only. Silent refresh uses the httpOnly cookie, with a single
+  in-flight refresh shared across requests. Calls go through a same-origin `/api/v1` proxy route that reads
+  `BACKEND_INTERNAL_URL` at runtime.
+- The dashboard shows only real data: profile, preferences, skills on record (empty for now), the live
+  scoring weights and integration status from the new `GET /api/v1/system/status`.
+- Checks run: `tsc --noEmit`, `eslint`, `prettier --check`, and a `next build` with standalone output, all clean.
+- **Playwright: 7 passed** against the real backend and the production standalone build: register,
+  onboarding, dashboard, onboarding validation, session kept across reload, sign-out, the redirect back
+  after login, wrong-password error, client-side validation, settings persistence, the planned-page label,
+  and the mobile nav drawer.
+- Backend: **22 pytest passed**. New in this phase: `/system/status`, and the strict auth rate limit now
+  applies only to login and register. Refresh used to share that limit, which would have rate-limited
+  normal page reloads.
+- Screenshots are in `docs/screenshots/`. They were reviewed and fixed for layout (score card, logo
+  contrast in the sidebar, mobile header).
+
+**Not verified:** `docker compose up` and the image builds (no Docker daemon in the build environment).
+Both CI workflows (backend tests; frontend build plus Playwright against a live backend) are configured
+but haven't been seen running on GitHub yet.
+
+## Known gaps carried forward
+
+- An anonymous page load makes one refresh call that returns 401 (expected, but it shows in the browser console).
+- Account deletion endpoint and UI: planned with the memory and privacy work (Phase 7).
+- Resume editor and job details pages arrive with their modules (Phases 4 and 5).
+
+## Next steps (Phase 4: resume intelligence)
+
+1. Object storage abstraction (local and S3-compatible), secure upload with type, magic-byte and size checks.
+2. PDF/DOCX text extraction (pypdf / python-docx), with scanned-PDF detection and optional OCR fallback.
+3. LLM provider abstraction (OpenRouter / OpenAI-compatible, env-configured model, retries, timeouts,
+   fallback model) and Pydantic-validated structured extraction with confidence and missing-field reporting.
+4. Deterministic analysis: completeness, ATS readability, weak bullets, repetition, missing sections,
+   keyword coverage, and a transparent category-level score.
+5. Resume versions, candidate profile correction UI, and the background worker for parsing.
 
 ## How to run what exists
 
 ```bash
-docker compose up --build          # db, redis, migrate, backend
+docker compose up --build          # db, redis, migrate, backend, frontend (http://localhost:3000)
 # or, without Docker:
 cd backend && pip install -r requirements-dev.txt
 export DATABASE_URL=postgresql+asyncpg://careerpilot:careerpilot@localhost:5432/careerpilot
 alembic upgrade head && uvicorn app.main:app --reload
 pytest -q                           # needs careerpilot_test DB + Redis
+
+cd frontend && npm ci
+BACKEND_INTERNAL_URL=http://localhost:8000 npm run dev      # http://localhost:3000
+npm run build && npx playwright test                         # E2E; needs the backend running
 ```

@@ -65,3 +65,22 @@ flowchart TD
 - **`agent_memories`** holds durable, user-editable facts with provenance, confidence, validity
   windows and supersession. These are kept separate on purpose.
 - **Redis** holds caches and ephemeral session state, always keyed by user.
+
+## Frontend
+
+```
+frontend/
+  app/(auth)/        login, register (redirect away if already signed in)
+  app/(app)/         authenticated shell: sidebar layout + route guard (also enforces onboarding)
+  app/onboarding/    three-step setup
+  app/api/v1/[...path]/route.ts   same-origin proxy to FastAPI (runtime BACKEND_INTERNAL_URL)
+  components/ui/     shadcn/ui primitives (Radix)
+  lib/api/client.ts  fetch wrapper: in-memory access token, single-flight refresh, typed ApiError
+  lib/auth.tsx       session restore on load, login/register/logout
+  hooks/             TanStack Query hooks per resource
+  lib/nav.ts         navigation plus which build phase delivers each page
+```
+
+Design tokens: ink `#14213D`, paper `#F6F8FB`, route blue `#2F5BEA`, signal amber `#F2A900` (reserved for
+scores and progress), moss/rust for matched/missing. Type: Barlow Condensed (display, numbers) and
+IBM Plex Sans (body), self-hosted via Fontsource, so builds need no network font fetch.

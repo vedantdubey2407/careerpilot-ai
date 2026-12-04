@@ -59,3 +59,13 @@ def test_production_refuses_default_secrets(monkeypatch):
     s = Settings(ENVIRONMENT="production")
     with pytest.raises(RuntimeError):
         s.assert_production_safe()
+
+
+@pytest.mark.asyncio
+async def test_system_status_reports_without_secrets(client):
+    r = await client.get("/api/v1/system/status")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["integrations"]["llm"]["configured"] is False
+    assert abs(sum(body["scoring_weights"].values()) - 1.0) < 1e-9
+    assert "key" not in r.text.lower() and "secret" not in r.text.lower()

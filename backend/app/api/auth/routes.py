@@ -12,11 +12,12 @@ from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, Toke
 from app.schemas.common import Message
 from app.services.auth_service import AuthService, IssuedTokens
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["auth"],
-    dependencies=[Depends(rate_limiter("auth", "AUTH_RATE_LIMIT_PER_MINUTE", fail_closed_in_prod=True))],
-)
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Strict limit only where credentials can be guessed. Refresh/logout/me use the general API limit:
+# refresh runs on every page load and its tokens are 64 random bytes, so brute force is not a concern.
+_strict = [Depends(rate_limiter("auth", "AUTH_RATE_LIMIT_PER_MINUTE", fail_closed_in_prod=True))]
+_general = [Depends(rate_limiter("api"))]
 
 REFRESH_COOKIE = "cp_refresh"
 
@@ -41,13 +42,13 @@ def _token_response(response: Response, issued: IssuedTokens) -> TokenResponse:
     )
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=_strict)
 async def register(body: RegisterRequest, db: DB) -> UserOut:
     user = await AuthService(db).register(body.email, body.password, body.full_name)
     return UserOut.model_validate(user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=_strict)
 async def login(body: LoginRequest, request: Request, response: Response, db: DB) -> TokenResponse:
     svc = AuthService(db)
     user = await svc.authenticate(body.email, body.password)
@@ -55,7 +56,7 @@ async def login(body: LoginRequest, request: Request, response: Response, db: DB
     return _token_response(response, issued)
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post("/refresh", response_model=TokenResponse, dependencies=_general)
 async def refresh(
     request: Request,
     response: Response,
@@ -70,7 +71,7 @@ async def refresh(
     return _token_response(response, issued)
 
 
-@router.post("/logout", response_model=Message)
+@router.post("/logout", response_model=Message, dependencies=_general)
 async def logout(
     response: Response,
     db: DB,
@@ -83,6 +84,6 @@ async def logout(
     return Message(message="Logged out")
 
 
-@router.get("/me", response_model=UserOut)
+@router.get("/me", response_model=UserOut, dependencies=_general)
 async def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
