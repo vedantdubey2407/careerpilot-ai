@@ -13,8 +13,9 @@ class ResumeStatus(StrEnum):
 
 
 class SkillImportance(StrEnum):
-    required = "required"
-    preferred = "preferred"
+    required = "required"  # in a requirements section or stated as a must
+    preferred = "preferred"  # in a nice-to-have / bonus section
+    mentioned = "mentioned"  # elsewhere in the posting; weakest signal
 
 
 class SkillLevel(StrEnum):
@@ -124,3 +125,10 @@ class TraceStatus(StrEnum):
     succeeded = "succeeded"
     failed = "failed"
     interrupted = "interrupted"
+
+
+class IngestionStatus(StrEnum):
+    running = "running"
+    succeeded = "succeeded"
+    failed = "failed"
+    skipped = "skipped"  # cooldown / not configured

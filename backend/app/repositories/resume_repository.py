@@ -3,11 +3,11 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import CandidateProfile, CandidateSkill, Resume, ResumeVersion, Skill
+from app.models import CandidateProfile, CandidateSkill, Resume, ResumeVersion
+from app.repositories.skill_repository import ensure_skills
 
 
 class ResumeRepository:
@@ -66,15 +66,7 @@ class CandidateRepository:
         return res.scalar_one_or_none()
 
     async def ensure_skills(self, entries: list[tuple[str, str, str | None]]) -> dict[str, uuid.UUID]:
-        """Upsert (name, display, category) rows into the skill table; return name -> id."""
-        if not entries:
-            return {}
-        rows: list[dict] = [
-            {"id": uuid.uuid4(), "name": n, "display_name": d, "category": c, "aliases": []} for n, d, c in entries
-        ]
-        await self.db.execute(insert(Skill).values(rows).on_conflict_do_nothing(index_elements=["name"]))
-        res = await self.db.execute(select(Skill.name, Skill.id).where(Skill.name.in_([n for n, _, _ in entries])))
-        return {n: i for n, i in res.all()}
+        return await ensure_skills(self.db, entries)
 
     async def list_skills(self, user_id: uuid.UUID) -> list[CandidateSkill]:
         res = await self.db.execute(select(CandidateSkill).where(CandidateSkill.user_id == user_id))

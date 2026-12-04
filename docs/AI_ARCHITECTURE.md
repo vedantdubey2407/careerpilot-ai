@@ -113,11 +113,52 @@ in `parsed_data.optimization.changes`. The original version is never modified.
 (`process_resume`) handled by the `worker` service; the frontend polls resume status. A resume never
 stays stuck in `processing`: any failure sets `failed` with a user-facing message.
 
+## Job discovery and semantic search
+
+```mermaid
+flowchart LR
+  P[Providers: Remotive, Arbeitnow, Greenhouse, Lever, Adzuna] -->|timeouts, retries, cooldowns| N[Normalise]
+  N --> U[(jobs: upsert by source+external_id)]
+  U --> D[Cross-source dedupe: company+title+city]
+  U --> X[Expire: absent from a complete fetch / stale]
+  U --> E[Embed new or changed postings]
+  E --> V[(job_embeddings: HNSW cosine)]
+  Q[Natural-language query] --> QP[Query parser: criteria + interpretation]
+  QP --> K[Full-text leg: weighted tsvector, ts_rank_cd]
+  QP --> S[Vector leg: cosine, similarity floor]
+  K & S --> F[Weighted reciprocal rank fusion]
+  F --> R[Results + per-hit explanation]
+```
+
+- **Normalisation** (`services/jobs/normalize.py`) turns HTML into plain text (rendered as text, so no
+  HTML from providers ever reaches the browser). It classifies work mode, job type, experience level
+  and years, parses salary text (`$40,000 - $50,000`, `₹9-14 LPA`, `INR 30k-45k per month`), detects
+  country, and sorts skills into **required** (requirements section or "must") / **preferred**
+  (nice-to-have section) / **mentioned** (elsewhere).
+- **Embeddings** (`services/embedding_service.py`): `fastembed` (ONNX all-MiniLM-L6-v2, 384-d) by default;
+  `sentence_transformers`, `openai_compatible` or the labelled `hashing` lexical fallback are
+  configurable. Vectors are checked against the column size, stored with `provider:model`, and only
+  recomputed when content changes (`content_hash`). `python -m app.cli reembed` fills in vectors after a
+  model change.
+- **Search** (`services/jobs/search.py`): both legs apply the same SQL filters. Keyword uses an OR of
+  stemmed terms ranked by `ts_rank_cd` over title (A), company (B) and description (C). Vector uses
+  pgvector cosine with `hnsw.ef_search` raised per query, and drops semantic-only hits below
+  `SEARCH_MIN_SIMILARITY`. Fusion: `score = w_sem/(k+rank_sem) + w_kw/(k+rank_kw)`. Each hit reports
+  both ranks, its similarity, the matched terms and each leg's contribution. If embeddings are
+  unavailable, search falls back to keyword-only and says so.
+- **Query parsing** (`services/jobs/query_parser.py`) is deterministic: job type, level, work mode,
+  Indian and global places with synonyms (Bangalore→Bengaluru, Gurgaon→Gurugram), "X or remote"
+  (`remote_ok`), recency, and skills after "requiring/with/using" become must-mention filters. The
+  rest becomes the free-text query.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so
   grounding can't reject it. The rule-based taxonomy would also find it.
 - Experience/title splitting in the rule parser is heuristic. With an LLM configured, grounded LLM
   extraction supersedes it.
+- Search relevance with a real embedding model hasn't been measured yet (docs/EVALUATION.md).
+- De-duplication is exact on normalised company + title + city; near-duplicates with reworded titles
+  aren't merged.
 - Role keyword baselines are curated, not measured. Phase 8 replaces them with demand computed from
   ingested postings.

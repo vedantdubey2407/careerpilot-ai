@@ -50,7 +50,12 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://careerpilot:careerpilot@localhost:5432/careerpilot
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET_KEY: ci-only-secret-not-used-anywhere-else
-      AUTH_RATE_LIMIT_PER_MINUTE: "100"
+      AUTH_RATE_LIMIT_PER_MINUTE: "300"
+      # All E2E traffic comes from one IP; real-user limits are tested in the backend suite.
+      API_RATE_LIMIT_PER_MINUTE: "5000"
+      # Offline E2E: the labelled sample dataset and the lexical embedder (no model download).
+      DEMO_JOBS_ENABLED: "true"
+      EMBEDDING_PROVIDER: hashing
       BACKEND_INTERNAL_URL: http://localhost:8000
       NEXT_TELEMETRY_DISABLED: 1
     steps:
@@ -65,6 +70,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           alembic upgrade head
+          python -m app.cli ingest --force
           nohup uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS localhost:8000/ready; then echo; echo "backend ready"; exit 0; fi

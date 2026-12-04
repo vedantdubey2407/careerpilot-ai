@@ -1,0 +1,19 @@
+{
+  "description": "Relevance judgements for job search over the bundled SAMPLE dataset (app/integrations/jobs/demo_jobs.json). Judged by the developer: grade 2 = the job the query is clearly looking for, 1 = a reasonable related result. Not user-annotated. Several queries deliberately use words that do not appear in the target posting, to test semantic matching.",
+  "dataset": "demo",
+  "queries": [
+    {"query": "python backend internship", "relevant": {"demo-001": 2, "demo-011": 1, "demo-002": 1}},
+    {"query": "machine learning engineer", "relevant": {"demo-003": 2, "demo-004": 1, "demo-012": 1, "demo-010": 1}},
+    {"query": "build LLM chatbots with retrieval", "relevant": {"demo-004": 2}},
+    {"query": "frontend react", "relevant": {"demo-006": 2, "demo-007": 1}},
+    {"query": "cloud infrastructure automation", "relevant": {"demo-008": 2}},
+    {"query": "data analysis reporting sql", "relevant": {"demo-005": 2, "demo-010": 1}},
+    {"query": "image recognition intern", "relevant": {"demo-012": 2, "demo-003": 1}},
+    {"query": "search relevance engineer", "relevant": {"demo-009": 2}},
+    {"query": "golang microservices", "relevant": {"demo-013": 2, "demo-009": 1}},
+    {"query": "sales partnerships", "relevant": {"demo-014": 2}},
+    {"query": "full stack typescript node", "relevant": {"demo-007": 2, "demo-006": 1}},
+    {"query": "statistics credit risk modelling", "relevant": {"demo-010": 2}},
+    {"query": "test automation scripts python", "relevant": {"demo-011": 2}}
+  ]
+}

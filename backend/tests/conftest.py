@@ -22,6 +22,9 @@ os.environ["API_RATE_LIMIT_PER_MINUTE"] = "1000"
 os.environ["AI_RATE_LIMIT_PER_MINUTE"] = "1000"
 os.environ["TASK_MODE"] = "inline"
 os.environ["LLM_PROVIDER"] = "none"
+# Deterministic lexical embeddings in tests (no model download). Real-model checks: docs/EVALUATION.md.
+os.environ["EMBEDDING_PROVIDER"] = "hashing"
+os.environ["DEMO_JOBS_ENABLED"] = "false"
 os.environ["LOCAL_STORAGE_PATH"] = os.path.join(
     os.environ.get("TMPDIR", "/tmp"), f"careerpilot-test-storage-{os.getpid()}"
 )
@@ -47,6 +50,9 @@ async def app():
     from app.integrations.storage import get_storage
 
     get_storage.cache_clear()
+    from app.services.embedding_service import get_embedder
+
+    get_embedder.cache_clear()
     from app.core.redis import close_redis, get_redis
     from app.database.session import dispose_engine, get_sessionmaker
     from app.main import create_app
@@ -136,3 +142,62 @@ def mock_llm(monkeypatch):
     yield install
     set_transport_for_tests(None)
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def provider_http(monkeypatch):
+    """Serve recorded provider responses (httpx.MockTransport). TEST-ONLY.
+
+    install({"substring-of-url": payload | callable(request) -> httpx.Response}); returns the request log.
+    Unmatched URLs return 404. Request gaps between scopes are disabled for speed.
+    """
+    import httpx
+
+    from app.integrations.jobs import base
+    from app.integrations.jobs.adzuna import AdzunaProvider
+    from app.integrations.jobs.arbeitnow import ArbeitnowProvider
+    from app.integrations.jobs.greenhouse import GreenhouseProvider
+    from app.integrations.jobs.lever import LeverProvider
+    from app.integrations.jobs.remotive import RemotiveProvider
+
+    for cls in (AdzunaProvider, ArbeitnowProvider, GreenhouseProvider, LeverProvider, RemotiveProvider):
+        monkeypatch.setattr(cls, "request_gap_seconds", 0.0)
+    monkeypatch.setattr(base.asyncio, "sleep", _no_sleep)
+    seen: list[str] = []
+
+    def install(routes: dict):
+        def handler(request: httpx.Request) -> httpx.Response:
+            url = str(request.url)
+            seen.append(url)
+            for key in sorted(routes, key=len, reverse=True):
+                if key in url:
+                    out = routes[key]
+                    return out(request) if callable(out) else httpx.Response(200, json=out)
+            return httpx.Response(404, json={"error": "not found"})
+
+        base.set_transport_for_tests(httpx.MockTransport(handler))
+        return seen
+
+    yield install
+    base.set_transport_for_tests(None)
+
+
+async def _no_sleep(*_a, **_k):
+    return None
+
+
+@pytest.fixture
+def settings_env(monkeypatch):
+    """Set env vars for one test and refresh cached settings/embedder."""
+    from app.config import get_settings
+    from app.services.embedding_service import get_embedder
+
+    def apply(**env):
+        for k, v in env.items():
+            monkeypatch.setenv(k, str(v))
+        get_settings.cache_clear()
+        get_embedder.cache_clear()
+
+    yield apply
+    get_settings.cache_clear()
+    get_embedder.cache_clear()

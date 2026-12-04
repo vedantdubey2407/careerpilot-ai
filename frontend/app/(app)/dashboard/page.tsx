@@ -108,6 +108,7 @@ export default function DashboardPage() {
   const firstName = user.full_name?.trim().split(/\s+/)[0];
   const sources = jobSourceCount(system.data);
   const llm = system.data?.integrations.llm.configured;
+  const sampleOnly = sources === 0 && !!system.data?.integrations.job_providers.demo_dataset;
   const primary = resumes.data?.find((r) => r.is_primary);
   const score = primary?.versions.filter((v) => !v.is_optimized).at(-1)?.overall_score;
   const resumeStep: { state: StepState; body: string; cta: string } = !primary
@@ -168,12 +169,21 @@ export default function DashboardPage() {
               />
               <PlanStep
                 n={3}
-                title="Review ranked matches"
-                state="unavailable"
+                title="Find jobs that fit"
+                state={sources === 0 && !sampleOnly ? "unavailable" : "todo"}
                 body={
-                  sources === 0
-                    ? "No job sources are connected on this server yet, so there are no live postings to rank. Sample jobs won't be shown in their place."
-                    : `${sources} job source${sources > 1 ? "s" : ""} configured. Ranking arrives in build phase 6.`
+                  sampleOnly
+                    ? "Only invented sample jobs are loaded on this server (for demos). Real postings appear once a job source is connected."
+                    : sources === 0
+                      ? "No job sources are connected on this server yet, so there are no live postings to search. Sample jobs won't be shown in their place."
+                      : `${sources} job source${sources > 1 ? "s" : ""} connected. Search in plain words and see which required skills are already on your profile. Ranked match scores arrive in build phase 6.`
+                }
+                action={
+                  sources > 0 || sampleOnly ? (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/jobs">Search jobs</Link>
+                    </Button>
+                  ) : undefined
                 }
               />
               <PlanStep

@@ -52,3 +52,31 @@ This file lists implemented endpoints only.
 | POST | `/resume/{id}/reprocess` | Read the file again (e.g. after enabling an LLM); creates a new version |
 | GET | `/resume/{id}/versions/{vid}/export?format=pdf\|docx` | Download. Single-column, parser-friendly layout |
 | DELETE | `/resume/{id}` | Deletes the file from storage, its versions, and resume-derived skills |
+
+## Jobs
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/jobs/search` | `{query, criteria?, mode: hybrid\|keyword\|semantic, page, page_size}`. Parses the query into criteria unless `criteria` is given (UI chip edits). Returns `criteria`, `interpretation`, `mode_used`, `semantic_available`, `weights`, `notes`, and `hits[{job, explanation}]` |
+| POST | `/jobs/semantic-search` | Same, with the semantic leg only |
+| GET | `/jobs` | Browse with filters (`work_mode`, `employment_type`, `experience_level`, `location`, `skill`, `company`, `posted_within_days`, `salary_min`), newest first, paginated |
+| GET | `/jobs/{id}` | Full posting (plain-text description), skills split into required / nice-to-have / mentioned, your skill overlap, similar postings |
+| GET | `/jobs/sources` | Each provider: enabled, scopes, open postings, last run, terms note |
+| POST | `/jobs/ingest` | `{providers?, force?}`. Admins only (`ADMIN_EMAILS`), otherwise `403 admin_only`. The worker also ingests every `INGEST_SCHEDULE_HOURS` |
+
+`overlap` compares the posting's skills with *your* profile skills. `*_not_in_profile` means "not on
+your resume/profile", not "you lack this skill". It's `null` until you have skills on record.
+
+## Job sources
+
+| Source | Access | What it covers | Terms we follow | Limits we know of |
+|---|---|---|---|---|
+| Remotive (`REMOTIVE_ENABLED`) | Public, no key | Remote jobs, 24h delayed | Credit "Remotive" and link each job to its Remotive URL; never resubmit to other job sites; no gating behind signups | ~4 fetches/day advised (`REMOTIVE_MIN_INTERVAL_HOURS=6`), >2 req/min blocked (31s gap between categories) |
+| Arbeitnow (`ARBEITNOW_ENABLED`) | Public, no key | Europe/remote, from employers' ATSs | Commercial use: contact Arbeitnow | Paginated (`ARBEITNOW_MAX_PAGES`). Expiry only after walking every page |
+| Greenhouse (`GREENHOUSE_BOARDS`) | Public job board API | One company per board token | Read-only public data | List response has no original publish date (left empty, not guessed); content is HTML-escaped |
+| Lever (`LEVER_COMPANIES`) | Public postings API | One company per site | Read-only public data | EU-hosted sites answer on `api.eu.lever.co` (tried automatically) |
+| Adzuna (`ADZUNA_APP_ID/KEY`) | Free key | Search across employers; best India coverage | Per Adzuna's developer terms | Results contain a description **snippet** only; predicted salaries are labelled estimates; search results never trigger expiry |
+| Sample data (`DEMO_JOBS_ENABLED`) | Bundled file | 14 invented postings | Labelled "Sample, not a real job" everywhere | For demos and tests only |
+
+All providers use timeouts, retries on 429/5xx (honouring `Retry-After`), per-scope cooldowns
+(`PROVIDER_MIN_INTERVAL_MINUTES`), and isolated failure handling: one provider failing never stops
+another, and a failed fetch never expires postings.

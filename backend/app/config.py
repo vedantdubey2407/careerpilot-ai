@@ -7,10 +7,10 @@ codebase should hardcode an LLM model name or an API key.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     FRONTEND_URL: str = "http://localhost:3000"
     BACKEND_URL: str = "http://localhost:8000"
-    CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
     LOG_LEVEL: str = "INFO"
 
     # --- Security ---
@@ -55,7 +55,11 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: SecretStr | None = None
 
     # --- Embeddings ---
-    EMBEDDING_PROVIDER: Literal["sentence_transformers", "openai_compatible", "none"] = "sentence_transformers"
+    # fastembed: ONNX build of the model, no PyTorch (recommended). sentence_transformers: PyTorch.
+    # openai_compatible: hosted embeddings API. hashing: lexical fallback for tests/offline (not semantic).
+    EMBEDDING_PROVIDER: Literal["fastembed", "sentence_transformers", "openai_compatible", "hashing", "none"] = (
+        "fastembed"
+    )
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     EMBEDDING_DIM: int = 384
     EMBEDDING_API_KEY: SecretStr | None = None
@@ -67,10 +71,32 @@ class Settings(BaseSettings):
     ADZUNA_COUNTRY: str = "in"
     REMOTIVE_ENABLED: bool = False
     ARBEITNOW_ENABLED: bool = False
-    GREENHOUSE_BOARDS: list[str] = Field(default_factory=list)
-    LEVER_COMPANIES: list[str] = Field(default_factory=list)
+    GREENHOUSE_BOARDS: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    LEVER_COMPANIES: Annotated[list[str], NoDecode] = Field(default_factory=list)
     JOB_PROVIDER_TIMEOUT_SECONDS: float = 20.0
     DEMO_JOBS_ENABLED: bool = False
+    # Remotive asks for at most ~4 fetches/day and blocks >2 requests/minute.
+    REMOTIVE_CATEGORIES: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["software-dev", "data"])
+    REMOTIVE_MIN_INTERVAL_HOURS: float = 6.0
+    ARBEITNOW_MAX_PAGES: int = 3
+    # Adzuna queries as "what|where" pairs, e.g. "python developer|bangalore".
+    ADZUNA_QUERIES: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["software developer|bangalore", "python developer|india", "machine learning|india"]
+    )
+    ADZUNA_MAX_PAGES: int = 2
+    PROVIDER_MIN_INTERVAL_MINUTES: float = 60.0  # per provider+scope, all providers
+    INGEST_SCHEDULE_HOURS: int = 6  # worker cron
+    JOB_STALE_DAYS: int = 45  # search-based sources: unseen this long => expired
+    ADMIN_EMAILS: Annotated[list[str], NoDecode] = Field(default_factory=list)  # may trigger ingestion via the API
+
+    # --- Search ---
+    SEARCH_SEMANTIC_WEIGHT: float = 0.6
+    SEARCH_KEYWORD_WEIGHT: float = 0.4
+    SEARCH_RRF_K: int = 60
+    SEARCH_CANDIDATES: int = 200  # per retrieval leg before fusion
+    # Semantic-only hits below this cosine similarity are dropped (tune per model; see docs/EVALUATION.md).
+    SEARCH_MIN_SIMILARITY: float = 0.25
+    SEARCH_MIN_SIMILARITY_LEXICAL: float = 0.12  # for the hashing fallback embedder
 
     # --- Storage ---
     STORAGE_PROVIDER: Literal["local", "s3"] = "local"
@@ -94,13 +120,23 @@ class Settings(BaseSettings):
     WEIGHT_LOCATION: float = 0.15
     WEIGHT_PREFERENCE: float = 0.10
 
-    @field_validator("CORS_ORIGINS", "GREENHOUSE_BOARDS", "LEVER_COMPANIES", mode="before")
+    @field_validator(
+        "CORS_ORIGINS",
+        "GREENHOUSE_BOARDS",
+        "LEVER_COMPANIES",
+        "REMOTIVE_CATEGORIES",
+        "ADZUNA_QUERIES",
+        "ADMIN_EMAILS",
+        mode="before",
+    )
     @classmethod
     def _split_csv(cls, v: object) -> object:
         if isinstance(v, str):
             v = v.strip()
             if v.startswith("["):
-                return v  # let pydantic parse JSON
+                import json
+
+                return json.loads(v)
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
 

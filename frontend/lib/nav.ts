@@ -37,8 +37,7 @@ export const NAV: NavItem[] = [
     href: "/jobs",
     label: "Job search",
     icon: BriefcaseBusiness,
-    live: false,
-    phase: 5,
+    live: true,
     description:
       "Search real postings from Adzuna, Remotive, Arbeitnow, Greenhouse and Lever with keyword and semantic search.",
   },

@@ -13,8 +13,10 @@ test("register, onboard, see real preferences on the dashboard", async ({ page }
   await expect(prefs.getByText("Backend Developer")).toBeVisible();
   await expect(prefs.getByText("Bengaluru")).toBeVisible();
   await expect(prefs.getByText("Remote")).toBeVisible();
-  // No fabricated data: with no providers configured the dashboard says so.
-  await expect(page.getByText("No job sources are connected on this server yet")).toBeVisible();
+  // No fabricated data: the jobs step states honestly what's loaded (no sources, or sample data only).
+  await expect(
+    page.getByText(/No job sources are connected on this server yet|Only invented sample jobs are loaded/),
+  ).toBeVisible();
 });
 
 test("onboarding blocks progress until required answers are given", async ({ page }) => {
@@ -78,7 +80,7 @@ test("settings changes persist and planned pages are labelled", async ({ page })
   await page.reload();
   await expect(page.getByLabel("Headline")).toHaveValue("Final-year AI/ML student");
 
-  await page.getByRole("link", { name: /Job search/ }).click();
-  await expect(page).toHaveURL(/\/jobs$/);
+  await page.getByRole("link", { name: /Matches/ }).click();
+  await expect(page).toHaveURL(/\/recommendations$/);
   await expect(page.getByText("This part of CareerPilot isn't available yet.")).toBeVisible();
 });

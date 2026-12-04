@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-04. Current phase: **Phase 4 complete. Next: Phase 5 (job discovery and semantic search).**
+Last updated: 2026-12-04. Current phase: **Phase 5 built and tested offline. Live verification pending (see below). Next: Phase 6 (recommendations).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -13,8 +13,8 @@ as done unless it was run.
 | 2 | FastAPI, Postgres+pgvector, Redis, SQLAlchemy, Alembic, auth, Compose, health | ✅ Done — see verification |
 | 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
-| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ⏳ Next |
-| 6 | Recommendation engine, explanations, feedback | ⬜ |
+| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. ⚠️ Live check pending |
+| 6 | Recommendation engine, explanations, feedback | ⏳ Next |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⬜ |
 | 8 | Skill gaps, roadmaps, market insights | ⬜ |
 | 9 | Interviews, application tracker, document generation | ⬜ |
@@ -152,19 +152,81 @@ unverified locally (no daemon); CI covers the code paths.
 - Account deletion endpoint and UI: planned with the memory and privacy work (Phase 7).
 - Candidate and resume-section embeddings are created in Phase 5 alongside job embeddings.
 
-## Next steps (Phase 5: job discovery and semantic search)
+## ⚠️ Live verification: run this first in a new session
 
-1. Check each provider's current API, auth, rate limits and terms (Adzuna, Remotive, Arbeitnow, Greenhouse
-   and Lever public boards), then build a provider interface with timeouts and error isolation.
-2. Normalise postings (work mode, employment type, experience level and years, salary, location), extract
-   required and preferred skills with the taxonomy, run cross-provider dedupe, and detect expired postings.
-   Ingestion must be idempotent.
-3. Embedding service (sentence-transformers, configurable, model and dimension tracked, re-embed job),
-   embeddings for jobs, the candidate profile and resume sections.
-4. Hybrid search: pgvector HNSW cosine plus Postgres full-text with tunable fusion, metadata filters, and
-   natural-language query parsing into structured criteria.
-5. Job search and job detail pages, with source links and posting dates; an explicitly labelled demo
-   dataset only when `DEMO_JOBS_ENABLED`.
+The build session had no internet access beyond package registries, so Phase 5 was tested against
+recorded response shapes and the bundled sample dataset only. Network access for these hosts was added
+to the cloud environment afterwards and applies to **new** sessions: remotive.com, www.arbeitnow.com,
+boards-api.greenhouse.io, api.lever.co, api.eu.lever.co, api.adzuna.com, huggingface.co (+ CDN hosts).
+
+Checklist for the next session (record actual results here, then remove this section):
+1. **Connectivity:** `curl -s -o /dev/null -w "%{http_code}" https://remotive.com/api/remote-jobs?limit=1`
+   (and likewise for each host). Expect 200, not `403 agent proxy`.
+2. **Contracts:** fetch one real response per provider. Confirm the field names used in
+   `app/integrations/jobs/*.py` and `tests/fixtures/provider_responses.py` still match. Fix and re-test
+   any drift.
+3. **Pick real boards:** find 3–5 Greenhouse tokens and Lever sites with India/remote engineering roles.
+   Verify each returns 200 before adding it to `.env`.
+4. **Ingest:** `REMOTIVE_ENABLED=true ARBEITNOW_ENABLED=true GREENHOUSE_BOARDS=... LEVER_COMPANIES=...
+   EMBEDDING_PROVIDER=fastembed python -m app.cli ingest`. Record the counts, failures and the time
+   the fastembed model download takes.
+5. **Real-model evaluation:** run the retrieval evaluation against the sample dataset with fastembed.
+   Record the table in docs/EVALUATION.md (Run 2), and tune `SEARCH_MIN_SIMILARITY` from the
+   similarity distribution of relevant vs non-relevant hits.
+6. **Spot-check search on live jobs:** run the spec example query plus 4 more, and note quality
+   problems honestly.
+7. If an Adzuna key is available, run the same checks for Adzuna (India).
+
+## Phase 5 — built and tested offline
+
+- **Connectors** (`app/integrations/jobs/`) for Remotive, Arbeitnow, Greenhouse, Lever and Adzuna,
+  plus a labelled sample dataset. They share one interface, with timeouts, retries (429/5xx, honouring
+  Retry-After), per-scope cooldowns, request gaps, and each provider's terms encoded (Remotive's
+  cooldown, link-back and attribution; Adzuna's snippet and estimate flags). See docs/API_DOCUMENTATION.md,
+  "Job sources".
+- **Normalisation:** HTML → safe text; work mode, job type, level and years; salary parsing; country;
+  required / preferred / mentioned skills.
+- **Ingestion:** idempotent upsert, cross-source de-duplication, expiry only from complete fetches or
+  staleness (never from failures), provider isolation, a Redis lock, an `ingestion_runs` log, and
+  embeddings only for new or changed postings. Runs from the worker cron, the admin API or
+  `python -m app.cli ingest`.
+- **Embeddings:** fastembed (default) / sentence-transformers / OpenAI-compatible / labelled lexical
+  fallback; dimension checks; model id stored per vector; a re-embed command.
+- **Search:** deterministic natural-language parsing into editable criteria; hybrid full-text +
+  pgvector with weighted RRF, a similarity floor and per-hit explanations; filters; similar postings;
+  graceful keyword-only fallback.
+- **Evaluation harness** (P@k, R@k, MRR, NDCG@k) plus a labelled query set. The first recorded run used
+  the lexical fallback (docs/EVALUATION.md).
+- **UI:** Job Search (query → removable criteria chips, filters, explained results, skill overlap,
+  source panel) and Job Detail (skills vs your profile, original link, similar postings). The
+  dashboard's jobs step is live, and sample data is always labelled.
+- Fixed along the way: list-type settings (e.g. `GREENHOUSE_BOARDS=a,b`) crashed on startup because
+  pydantic-settings JSON-decoded them; semantic search padded results with unrelated postings
+  (similarity floor added); an "Entry level level" chip label.
+
+Verification (this session):
+- **Backend pytest: 115 passed** (46 new): provider contracts for all 5 sources (pagination, EU
+  fallback, unescaping, keys, snippet and estimate flags), HTTP retry and typed errors, normalisation
+  (work mode, job type, experience, salary ×5, skill sections, dedupe), ingestion (idempotency,
+  re-embed on change, cooldown, expiry vs failure, provider isolation, cross-source duplicates,
+  no-embedding fallback), search API (auth, NL query, explanations, five filter types, overlap,
+  detail, sources, admin-only ingest, sample-data gating, browse), query parser, config parsing,
+  metrics.
+- **Playwright: 14 passed** (3 new, on the labelled sample dataset): NL search → criteria chips →
+  remove chips → explained results; filters plus an honest sources panel; job detail with your-skill
+  overlap after a resume upload.
+- ruff, mypy, tsc, eslint, prettier and next build are all clean.
+
+## Next steps (Phase 6: recommendations)
+
+1. Compute `total_experience_months` from dated roles; add an experience-compatibility scorer
+   (internships and projects count for freshers; "preferred" experience never disqualifies).
+2. Deterministic scorer: 0.30 skills (required > preferred > mentioned, evidence-weighted), 0.25
+   experience, 0.20 semantic (candidate-profile embedding vs job), 0.15 location, 0.10 preference.
+   Configurable weights, a full stored breakdown, and an explanation.
+3. Candidate profile embedding; recommendation generation; feedback (saved / dismissed / applied /
+   interested / not relevant) that adjusts preference scoring and suppresses dismissed postings.
+4. Matches page with inspectable score breakdowns; ranking evaluation (NDCG@k) on labelled pairs.
 
 ## How to run what exists
 
@@ -172,6 +234,7 @@ unverified locally (no daemon); CI covers the code paths.
 docker compose up --build          # db, redis, migrate, backend, worker, frontend (http://localhost:3000)
 # or, without Docker:
 cd backend && pip install -r requirements-dev.txt
+# job search offline: DEMO_JOBS_ENABLED=true EMBEDDING_PROVIDER=hashing python -m app.cli ingest
 export DATABASE_URL=postgresql+asyncpg://careerpilot:careerpilot@localhost:5432/careerpilot
 alembic upgrade head && uvicorn app.main:app --reload
 pytest -q                           # needs careerpilot_test DB + Redis

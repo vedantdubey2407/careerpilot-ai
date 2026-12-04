@@ -65,6 +65,10 @@ results: `/ready` reports configuration status for each integration.
 - **Resume intelligence:** PDF/DOCX upload (with OCR for scanned PDFs), rule-based and optional LLM
   extraction with every AI value checked against your text, skills linked to the project or role that
   shows them, an explained quality score, guarded AI rewrites, role-tailored versions, PDF/DOCX export.
+- **Job discovery:** connectors for Remotive, Arbeitnow, Greenhouse, Lever and Adzuna (each provider's
+  terms honoured), idempotent ingestion with de-duplication and expiry, and natural-language search
+  combining keyword and semantic retrieval with an explanation per result. Live-data verification is
+  pending: see DEVELOPMENT_STATUS.md.
 
 See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
 
@@ -96,6 +100,8 @@ See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
 | ![Onboarding](docs/screenshots/onboarding.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) |
 | Resume review | Tailored version (captured with a local stub LLM) |
 | ![Resume review](docs/screenshots/resume-review.png) | ![Tailored version](docs/screenshots/resume-tailored-version.png) |
+| Job search (sample data) | Job detail (sample data) |
+| ![Job search](docs/screenshots/job-search.png) | ![Job detail](docs/screenshots/job-detail.png) |
 
 ## Known limitations
 

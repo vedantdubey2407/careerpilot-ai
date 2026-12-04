@@ -1,0 +1,188 @@
+{
+ "_notice": "Fictional sample postings for demos and tests. Not real jobs; companies are invented.",
+ "jobs": [
+  {
+   "id": "demo-001",
+   "title": "Backend Engineer Intern",
+   "company": "Orbitline Systems",
+   "location": "Bengaluru, India",
+   "work_mode": "hybrid",
+   "employment": "Internship",
+   "description": "<p>Join the payments platform team building internal APIs.</p><h3>Requirements</h3><ul><li>Python and SQL</li><li>Building REST APIs with FastAPI or Django</li><li>Git and code reviews</li></ul><h3>Nice to have</h3><ul><li>Docker</li><li>Redis</li><li>PostgreSQL</li></ul><p>Experience: 0-1 years.</p>",
+   "days_ago": 3,
+   "salary": {
+    "min": 30000,
+    "max": 45000,
+    "currency": "INR",
+    "period": "month"
+   },
+   "url": "https://example.com/careerpilot-sample/001"
+  },
+  {
+   "id": "demo-002",
+   "title": "Junior Backend Developer",
+   "company": "Kestrel Commerce",
+   "location": "Remote (India)",
+   "work_mode": "remote",
+   "employment": "Full-time",
+   "description": "<p>Work on order and inventory services for a growing marketplace.</p><h3>Requirements</h3><ul><li>Python or Java</li><li>REST APIs</li><li>PostgreSQL or MySQL</li><li>Unit testing</li></ul><h3>Nice to have</h3><ul><li>Kafka</li><li>AWS</li><li>Microservices</li></ul><p>Experience: 1-2 years.</p>",
+   "days_ago": 6,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/002"
+  },
+  {
+   "id": "demo-003",
+   "title": "Machine Learning Engineer - Entry Level",
+   "company": "Lumenfield AI",
+   "location": "Bengaluru, India",
+   "work_mode": "onsite",
+   "employment": "Full-time",
+   "description": "<p>Train and ship models for document understanding.</p><h3>Requirements</h3><ul><li>Python</li><li>PyTorch or TensorFlow</li><li>Machine learning fundamentals</li><li>Pandas and NumPy</li></ul><h3>Nice to have</h3><ul><li>Docker</li><li>MLflow</li><li>Computer vision</li></ul><p>Experience: 0-2 years.</p>",
+   "days_ago": 2,
+   "salary": {
+    "min": 900000,
+    "max": 1400000,
+    "currency": "INR",
+    "period": "year"
+   },
+   "url": "https://example.com/careerpilot-sample/003"
+  },
+  {
+   "id": "demo-004",
+   "title": "AI Engineer (LLM Applications)",
+   "company": "Brightloom Labs",
+   "location": "Remote",
+   "work_mode": "remote",
+   "employment": "Full-time",
+   "description": "<p>Build retrieval-augmented assistants used by support teams.</p><h3>Requirements</h3><ul><li>Python</li><li>Large language models</li><li>RAG pipelines</li><li>FastAPI</li></ul><h3>Nice to have</h3><ul><li>LangChain</li><li>LangGraph</li><li>pgvector</li><li>Embeddings</li></ul><p>Experience: 1-3 years.</p>",
+   "days_ago": 1,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/004"
+  },
+  {
+   "id": "demo-005",
+   "title": "Data Analyst Intern",
+   "company": "Cobaltmint Finance",
+   "location": "Hyderabad, India",
+   "work_mode": "onsite",
+   "employment": "Internship",
+   "description": "<p>Help the risk team turn transaction data into weekly reports.</p><h3>Requirements</h3><ul><li>SQL</li><li>Excel</li><li>Data visualization</li></ul><h3>Nice to have</h3><ul><li>Python</li><li>Power BI</li><li>Statistics</li></ul>",
+   "days_ago": 9,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/005"
+  },
+  {
+   "id": "demo-006",
+   "title": "Frontend Developer (React)",
+   "company": "Paperkite Studio",
+   "location": "Pune, India",
+   "work_mode": "hybrid",
+   "employment": "Full-time",
+   "description": "<p>Build accessible dashboards for logistics customers.</p><h3>Requirements</h3><ul><li>JavaScript</li><li>React</li><li>HTML</li><li>CSS</li></ul><h3>Nice to have</h3><ul><li>TypeScript</li><li>Next.js</li><li>Tailwind CSS</li><li>Jest</li></ul><p>Experience: 1-3 years.</p>",
+   "days_ago": 4,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/006"
+  },
+  {
+   "id": "demo-007",
+   "title": "Full Stack Developer",
+   "company": "Harborlight Health",
+   "location": "Remote (India)",
+   "work_mode": "remote",
+   "employment": "Full-time",
+   "description": "<p>Own features end to end on a patient scheduling product.</p><h3>Requirements</h3><ul><li>TypeScript</li><li>Node.js</li><li>React</li><li>PostgreSQL</li></ul><h3>Nice to have</h3><ul><li>Docker</li><li>AWS</li><li>GraphQL</li></ul><p>Experience: 2-4 years.</p>",
+   "days_ago": 12,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/007"
+  },
+  {
+   "id": "demo-008",
+   "title": "DevOps Engineer",
+   "company": "Ironvale Cloud",
+   "location": "Bengaluru, India",
+   "work_mode": "onsite",
+   "employment": "Full-time",
+   "description": "<p>Run the build and deployment platform for 40 engineering teams.</p><h3>Requirements</h3><ul><li>Linux</li><li>Docker</li><li>Kubernetes</li><li>CI/CD</li></ul><h3>Nice to have</h3><ul><li>Terraform</li><li>AWS</li><li>Prometheus</li><li>Grafana</li></ul><p>Experience: 2-5 years.</p>",
+   "days_ago": 15,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/008"
+  },
+  {
+   "id": "demo-009",
+   "title": "Software Engineer, Search",
+   "company": "Fernquill",
+   "location": "Remote",
+   "work_mode": "remote",
+   "employment": "Full-time",
+   "description": "<p>Improve relevance and latency of product search.</p><h3>Requirements</h3><ul><li>Java or Go</li><li>Elasticsearch</li><li>Distributed systems</li></ul><h3>Nice to have</h3><ul><li>Kafka</li><li>Kubernetes</li></ul><p>Experience: 3+ years.</p>",
+   "days_ago": 20,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/009"
+  },
+  {
+   "id": "demo-010",
+   "title": "Senior Data Scientist",
+   "company": "Cobaltmint Finance",
+   "location": "Mumbai, India",
+   "work_mode": "hybrid",
+   "employment": "Full-time",
+   "description": "<p>Lead credit risk modelling.</p><h3>Requirements</h3><ul><li>Python</li><li>Statistics</li><li>Machine learning</li><li>SQL</li></ul><h3>Nice to have</h3><ul><li>Spark</li><li>XGBoost</li><li>Airflow</li></ul><p>Experience: 5+ years.</p>",
+   "days_ago": 7,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/010"
+  },
+  {
+   "id": "demo-011",
+   "title": "Python Developer Intern - Automation",
+   "company": "Orbitline Systems",
+   "location": "Bengaluru, India",
+   "work_mode": "onsite",
+   "employment": "Internship",
+   "description": "<p>Automate test environments and internal tooling.</p><h3>Requirements</h3><ul><li>Python</li><li>Bash</li><li>Linux</li></ul><h3>Nice to have</h3><ul><li>Selenium</li><li>Pytest</li><li>Git</li></ul>",
+   "days_ago": 5,
+   "salary": {
+    "min": 25000,
+    "max": 35000,
+    "currency": "INR",
+    "period": "month"
+   },
+   "url": "https://example.com/careerpilot-sample/011"
+  },
+  {
+   "id": "demo-012",
+   "title": "Computer Vision Intern",
+   "company": "Lumenfield AI",
+   "location": "Bengaluru, India",
+   "work_mode": "hybrid",
+   "employment": "Internship",
+   "description": "<p>Prototype defect-detection models for manufacturing clients.</p><h3>Requirements</h3><ul><li>Python</li><li>OpenCV</li><li>Deep learning</li><li>CNN</li></ul><h3>Nice to have</h3><ul><li>PyTorch</li><li>YOLO</li></ul>",
+   "days_ago": 2,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/012"
+  },
+  {
+   "id": "demo-013",
+   "title": "Backend Engineer (Go)",
+   "company": "Kestrel Commerce",
+   "location": "Remote",
+   "work_mode": "remote",
+   "employment": "Full-time",
+   "description": "<p>Build low-latency pricing services.</p><h3>Requirements</h3><ul><li>Go</li><li>gRPC</li><li>PostgreSQL</li></ul><h3>Nice to have</h3><ul><li>Redis</li><li>Kafka</li><li>Kubernetes</li></ul><p>Experience: 2-4 years.</p>",
+   "days_ago": 30,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/013"
+  },
+  {
+   "id": "demo-014",
+   "title": "Business Development Associate",
+   "company": "Harborlight Health",
+   "location": "Delhi, India",
+   "work_mode": "onsite",
+   "employment": "Full-time",
+   "description": "<p>Grow partnerships with clinics across North India.</p><h3>Requirements</h3><ul><li>Communication</li><li>Sales</li></ul><h3>Nice to have</h3><ul><li>Excel</li></ul><p>Experience: 0-2 years.</p>",
+   "days_ago": 8,
+   "salary": null,
+   "url": "https://example.com/careerpilot-sample/014"
+  }
+ ]
+}
