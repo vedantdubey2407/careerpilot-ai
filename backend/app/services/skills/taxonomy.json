@@ -1,0 +1,1907 @@
+{
+ "version": "2026.12-1",
+ "note": "Curated baseline taxonomy. Role keyword sets are a starting baseline; Phase 8 measures demand from ingested postings.",
+ "skills": [
+  {
+   "name": "python",
+   "display": "Python",
+   "category": "language",
+   "aliases": [
+    "python3"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "java",
+   "display": "Java",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "javascript",
+   "display": "JavaScript",
+   "category": "language",
+   "aliases": [
+    "js",
+    "ecmascript"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "typescript",
+   "display": "TypeScript",
+   "category": "language",
+   "aliases": [
+    "ts"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "c++",
+   "display": "C++",
+   "category": "language",
+   "aliases": [
+    "cpp"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "c#",
+   "display": "C#",
+   "category": "language",
+   "aliases": [
+    "csharp"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "kotlin",
+   "display": "Kotlin",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ruby",
+   "display": "Ruby",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "php",
+   "display": "PHP",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "scala",
+   "display": "Scala",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "dart",
+   "display": "Dart",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "sql",
+   "display": "SQL",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "bash",
+   "display": "Bash",
+   "category": "language",
+   "aliases": [
+    "shell scripting"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "matlab",
+   "display": "MATLAB",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "solidity",
+   "display": "Solidity",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "html",
+   "display": "HTML",
+   "category": "language",
+   "aliases": [
+    "html5"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "css",
+   "display": "CSS",
+   "category": "language",
+   "aliases": [
+    "css3"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "perl",
+   "display": "Perl",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "haskell",
+   "display": "Haskell",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "elixir",
+   "display": "Elixir",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "go",
+   "display": "Go",
+   "category": "language",
+   "aliases": [
+    "golang"
+   ],
+   "case_sensitive": true,
+   "skills_section_only": true
+  },
+  {
+   "name": "swift",
+   "display": "Swift",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": false
+  },
+  {
+   "name": "rust",
+   "display": "Rust",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": false
+  },
+  {
+   "name": "julia",
+   "display": "Julia",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true
+  },
+  {
+   "name": "r",
+   "display": "R",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true
+  },
+  {
+   "name": "c",
+   "display": "C",
+   "category": "language",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true
+  },
+  {
+   "name": "fastapi",
+   "display": "FastAPI",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "django",
+   "display": "Django",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "flask",
+   "display": "Flask",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "spring boot",
+   "display": "Spring Boot",
+   "category": "backend",
+   "aliases": [
+    "springboot"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "node.js",
+   "display": "Node.js",
+   "category": "backend",
+   "aliases": [
+    "nodejs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "express.js",
+   "display": "Express.js",
+   "category": "backend",
+   "aliases": [
+    "expressjs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "nestjs",
+   "display": "NestJS",
+   "category": "backend",
+   "aliases": [
+    "nest.js"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ruby on rails",
+   "display": "Ruby on Rails",
+   "category": "backend",
+   "aliases": [
+    "rails"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "laravel",
+   "display": "Laravel",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "asp.net",
+   "display": "ASP.NET",
+   "category": "backend",
+   "aliases": [
+    "asp.net core"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": ".net",
+   "display": ".NET",
+   "category": "backend",
+   "aliases": [
+    "dotnet",
+    ".net core"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "gin",
+   "display": "Gin",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "graphql",
+   "display": "GraphQL",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "grpc",
+   "display": "gRPC",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "rest apis",
+   "display": "REST APIs",
+   "category": "backend",
+   "aliases": [
+    "rest api",
+    "restful apis",
+    "restful api",
+    "restful"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "microservices",
+   "display": "Microservices",
+   "category": "backend",
+   "aliases": [
+    "microservice"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "websockets",
+   "display": "WebSockets",
+   "category": "backend",
+   "aliases": [
+    "websocket",
+    "socket.io"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "celery",
+   "display": "Celery",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "sqlalchemy",
+   "display": "SQLAlchemy",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pydantic",
+   "display": "Pydantic",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "hibernate",
+   "display": "Hibernate",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "prisma",
+   "display": "Prisma",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "mongoose",
+   "display": "Mongoose",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "spring",
+   "display": "Spring",
+   "category": "backend",
+   "aliases": [
+    "spring framework"
+   ],
+   "case_sensitive": true,
+   "skills_section_only": true
+  },
+  {
+   "name": "express (framework)",
+   "display": "Express",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true,
+   "canonical": "express.js"
+  },
+  {
+   "name": "node (runtime)",
+   "display": "Node",
+   "category": "backend",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true,
+   "canonical": "node.js"
+  },
+  {
+   "name": "react",
+   "display": "React",
+   "category": "frontend",
+   "aliases": [
+    "react.js",
+    "reactjs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "next.js",
+   "display": "Next.js",
+   "category": "frontend",
+   "aliases": [
+    "nextjs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "vue.js",
+   "display": "Vue.js",
+   "category": "frontend",
+   "aliases": [
+    "vuejs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "angular",
+   "display": "Angular",
+   "category": "frontend",
+   "aliases": [
+    "angularjs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "svelte",
+   "display": "Svelte",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "redux",
+   "display": "Redux",
+   "category": "frontend",
+   "aliases": [
+    "redux toolkit"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "tailwind css",
+   "display": "Tailwind CSS",
+   "category": "frontend",
+   "aliases": [
+    "tailwind",
+    "tailwindcss"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "bootstrap",
+   "display": "Bootstrap",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "jquery",
+   "display": "jQuery",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "react native",
+   "display": "React Native",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "flutter",
+   "display": "Flutter",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "vite",
+   "display": "Vite",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "webpack",
+   "display": "Webpack",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "three.js",
+   "display": "Three.js",
+   "category": "frontend",
+   "aliases": [
+    "threejs"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "shadcn/ui",
+   "display": "shadcn/ui",
+   "category": "frontend",
+   "aliases": [
+    "shadcn"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "material ui",
+   "display": "Material UI",
+   "category": "frontend",
+   "aliases": [
+    "mui"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "android",
+   "display": "Android",
+   "category": "frontend",
+   "aliases": [
+    "android development"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ios",
+   "display": "iOS",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "vue (framework)",
+   "display": "Vue",
+   "category": "frontend",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true,
+   "canonical": "vue.js"
+  },
+  {
+   "name": "figma",
+   "display": "Figma",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "excel",
+   "display": "Excel",
+   "category": "tool",
+   "aliases": [
+    "ms excel",
+    "microsoft excel"
+   ],
+   "case_sensitive": true,
+   "skills_section_only": false
+  },
+  {
+   "name": "postgresql",
+   "display": "PostgreSQL",
+   "category": "database",
+   "aliases": [
+    "postgres",
+    "psql"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "mysql",
+   "display": "MySQL",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "sqlite",
+   "display": "SQLite",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "mongodb",
+   "display": "MongoDB",
+   "category": "database",
+   "aliases": [
+    "mongo"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "redis",
+   "display": "Redis",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "elasticsearch",
+   "display": "Elasticsearch",
+   "category": "database",
+   "aliases": [
+    "elastic search",
+    "opensearch"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "cassandra",
+   "display": "Cassandra",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "dynamodb",
+   "display": "DynamoDB",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "firebase",
+   "display": "Firebase",
+   "category": "database",
+   "aliases": [
+    "firestore"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "oracle database",
+   "display": "Oracle Database",
+   "category": "database",
+   "aliases": [
+    "oracle db",
+    "oracle sql"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "sql server",
+   "display": "SQL Server",
+   "category": "database",
+   "aliases": [
+    "mssql",
+    "microsoft sql server"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "neo4j",
+   "display": "Neo4j",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pgvector",
+   "display": "pgvector",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pinecone",
+   "display": "Pinecone",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "chromadb",
+   "display": "ChromaDB",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "faiss",
+   "display": "FAISS",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "supabase",
+   "display": "Supabase",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "snowflake",
+   "display": "Snowflake",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "bigquery",
+   "display": "BigQuery",
+   "category": "database",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "aws",
+   "display": "AWS",
+   "category": "cloud_devops",
+   "aliases": [
+    "amazon web services"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "google cloud",
+   "display": "Google Cloud",
+   "category": "cloud_devops",
+   "aliases": [
+    "gcp",
+    "google cloud platform"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "azure",
+   "display": "Azure",
+   "category": "cloud_devops",
+   "aliases": [
+    "microsoft azure"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "docker",
+   "display": "Docker",
+   "category": "cloud_devops",
+   "aliases": [
+    "dockerfile",
+    "docker compose",
+    "docker-compose"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "kubernetes",
+   "display": "Kubernetes",
+   "category": "cloud_devops",
+   "aliases": [
+    "k8s"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "terraform",
+   "display": "Terraform",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ansible",
+   "display": "Ansible",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "jenkins",
+   "display": "Jenkins",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "github actions",
+   "display": "GitHub Actions",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "gitlab ci",
+   "display": "GitLab CI",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ci/cd",
+   "display": "CI/CD",
+   "category": "cloud_devops",
+   "aliases": [
+    "ci cd",
+    "continuous integration"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "linux",
+   "display": "Linux",
+   "category": "cloud_devops",
+   "aliases": [
+    "ubuntu",
+    "unix"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "nginx",
+   "display": "Nginx",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "vercel",
+   "display": "Vercel",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "netlify",
+   "display": "Netlify",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "heroku",
+   "display": "Heroku",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "aws lambda",
+   "display": "AWS Lambda",
+   "category": "cloud_devops",
+   "aliases": [
+    "lambda functions"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "amazon s3",
+   "display": "Amazon S3",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "ec2",
+   "display": "EC2",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "prometheus",
+   "display": "Prometheus",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "grafana",
+   "display": "Grafana",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "kafka",
+   "display": "Kafka",
+   "category": "cloud_devops",
+   "aliases": [
+    "apache kafka"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "rabbitmq",
+   "display": "RabbitMQ",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "serverless",
+   "display": "Serverless",
+   "category": "cloud_devops",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "git",
+   "display": "Git",
+   "category": "tool",
+   "aliases": [
+    "github",
+    "gitlab",
+    "version control"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "postman",
+   "display": "Postman",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "jira",
+   "display": "Jira",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "vs code",
+   "display": "VS Code",
+   "category": "tool",
+   "aliases": [
+    "vscode"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "jupyter",
+   "display": "Jupyter",
+   "category": "tool",
+   "aliases": [
+    "jupyter notebook",
+    "jupyterlab"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pytest",
+   "display": "Pytest",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "jest",
+   "display": "Jest",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "playwright",
+   "display": "Playwright",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "selenium",
+   "display": "Selenium",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "cypress",
+   "display": "Cypress",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "junit",
+   "display": "JUnit",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "unit testing",
+   "display": "Unit Testing",
+   "category": "tool",
+   "aliases": [
+    "unit tests",
+    "tdd",
+    "test-driven development"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "tableau",
+   "display": "Tableau",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "power bi",
+   "display": "Power BI",
+   "category": "tool",
+   "aliases": [
+    "powerbi"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "streamlit",
+   "display": "Streamlit",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "gradio",
+   "display": "Gradio",
+   "category": "tool",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "machine learning",
+   "display": "Machine Learning",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "deep learning",
+   "display": "Deep Learning",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pytorch",
+   "display": "PyTorch",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "tensorflow",
+   "display": "TensorFlow",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "keras",
+   "display": "Keras",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "scikit-learn",
+   "display": "scikit-learn",
+   "category": "ml_data",
+   "aliases": [
+    "sklearn",
+    "scikit learn"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "pandas",
+   "display": "Pandas",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "numpy",
+   "display": "NumPy",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "scipy",
+   "display": "SciPy",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "matplotlib",
+   "display": "Matplotlib",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "seaborn",
+   "display": "Seaborn",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "opencv",
+   "display": "OpenCV",
+   "category": "ml_data",
+   "aliases": [
+    "cv2"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "computer vision",
+   "display": "Computer Vision",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "natural language processing",
+   "display": "Natural Language Processing",
+   "category": "ml_data",
+   "aliases": [
+    "nlp"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "hugging face",
+   "display": "Hugging Face",
+   "category": "ml_data",
+   "aliases": [
+    "huggingface"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "langchain",
+   "display": "LangChain",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "langgraph",
+   "display": "LangGraph",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "llamaindex",
+   "display": "LlamaIndex",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "large language models",
+   "display": "Large Language Models",
+   "category": "ml_data",
+   "aliases": [
+    "llm",
+    "llms"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "prompt engineering",
+   "display": "Prompt Engineering",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "rag",
+   "display": "RAG",
+   "category": "ml_data",
+   "aliases": [
+    "retrieval-augmented generation",
+    "retrieval augmented generation"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "generative ai",
+   "display": "Generative AI",
+   "category": "ml_data",
+   "aliases": [
+    "genai",
+    "gen ai"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "cnn",
+   "display": "CNN",
+   "category": "ml_data",
+   "aliases": [
+    "convolutional neural networks",
+    "convolutional neural network"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "rnn",
+   "display": "RNN",
+   "category": "ml_data",
+   "aliases": [
+    "lstm",
+    "recurrent neural networks"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "reinforcement learning",
+   "display": "Reinforcement Learning",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "xgboost",
+   "display": "XGBoost",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "lightgbm",
+   "display": "LightGBM",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "hadoop",
+   "display": "Hadoop",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "airflow",
+   "display": "Airflow",
+   "category": "ml_data",
+   "aliases": [
+    "apache airflow"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "dbt",
+   "display": "dbt",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "mlflow",
+   "display": "MLflow",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "data analysis",
+   "display": "Data Analysis",
+   "category": "ml_data",
+   "aliases": [
+    "data analytics"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "data visualization",
+   "display": "Data Visualization",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "statistics",
+   "display": "Statistics",
+   "category": "ml_data",
+   "aliases": [
+    "statistical analysis"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "feature engineering",
+   "display": "Feature Engineering",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "model deployment",
+   "display": "Model Deployment",
+   "category": "ml_data",
+   "aliases": [
+    "mlops"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "yolo",
+   "display": "YOLO",
+   "category": "ml_data",
+   "aliases": [
+    "yolov5",
+    "yolov8"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "embeddings",
+   "display": "Embeddings",
+   "category": "ml_data",
+   "aliases": [
+    "vector embeddings",
+    "sentence transformers",
+    "sentence-transformers"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "openai api",
+   "display": "OpenAI API",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "onnx",
+   "display": "ONNX",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "spark",
+   "display": "Spark",
+   "category": "ml_data",
+   "aliases": [
+    "pyspark",
+    "apache spark"
+   ],
+   "case_sensitive": true,
+   "skills_section_only": false
+  },
+  {
+   "name": "ml (abbrev)",
+   "display": "ML",
+   "category": "ml_data",
+   "aliases": [],
+   "case_sensitive": true,
+   "skills_section_only": true,
+   "canonical": "machine learning"
+  },
+  {
+   "name": "data structures",
+   "display": "Data Structures",
+   "category": "fundamentals",
+   "aliases": [
+    "dsa",
+    "data structures and algorithms"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "algorithms",
+   "display": "Algorithms",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "object-oriented programming",
+   "display": "Object-Oriented Programming",
+   "category": "fundamentals",
+   "aliases": [
+    "oop",
+    "oops"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "system design",
+   "display": "System Design",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "operating systems",
+   "display": "Operating Systems",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "computer networks",
+   "display": "Computer Networks",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "dbms",
+   "display": "DBMS",
+   "category": "fundamentals",
+   "aliases": [
+    "database management systems"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "design patterns",
+   "display": "Design Patterns",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "agile",
+   "display": "Agile",
+   "category": "fundamentals",
+   "aliases": [
+    "scrum"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "authentication",
+   "display": "Authentication",
+   "category": "fundamentals",
+   "aliases": [
+    "jwt",
+    "oauth",
+    "oauth2"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "web security",
+   "display": "Web Security",
+   "category": "fundamentals",
+   "aliases": [
+    "owasp"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "distributed systems",
+   "display": "Distributed Systems",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "caching",
+   "display": "Caching",
+   "category": "fundamentals",
+   "aliases": [],
+   "case_sensitive": false,
+   "skills_section_only": false
+  },
+  {
+   "name": "multithreading",
+   "display": "Multithreading",
+   "category": "fundamentals",
+   "aliases": [
+    "concurrency"
+   ],
+   "case_sensitive": false,
+   "skills_section_only": false
+  }
+ ],
+ "roles": {
+  "backend developer": {
+   "aliases": [
+    "backend engineer",
+    "back-end developer",
+    "backend software engineer",
+    "api developer",
+    "python developer",
+    "sde backend"
+   ],
+   "core": [
+    "sql",
+    "rest apis",
+    "git",
+    "data structures",
+    "object-oriented programming"
+   ],
+   "common": [
+    "python",
+    "java",
+    "node.js",
+    "postgresql",
+    "mysql",
+    "mongodb",
+    "redis",
+    "docker",
+    "fastapi",
+    "django",
+    "spring boot",
+    "express.js",
+    "microservices",
+    "linux",
+    "authentication",
+    "unit testing",
+    "aws",
+    "ci/cd",
+    "system design",
+    "kafka"
+   ]
+  },
+  "ai/ml engineer": {
+   "aliases": [
+    "ml engineer",
+    "machine learning engineer",
+    "ai engineer",
+    "ai/ml developer",
+    "applied ml engineer",
+    "llm engineer",
+    "genai engineer"
+   ],
+   "core": [
+    "python",
+    "machine learning",
+    "deep learning",
+    "git"
+   ],
+   "common": [
+    "pytorch",
+    "tensorflow",
+    "scikit-learn",
+    "pandas",
+    "numpy",
+    "natural language processing",
+    "computer vision",
+    "large language models",
+    "hugging face",
+    "langchain",
+    "rag",
+    "embeddings",
+    "docker",
+    "sql",
+    "model deployment",
+    "fastapi",
+    "aws",
+    "statistics",
+    "mlflow",
+    "feature engineering"
+   ]
+  },
+  "data scientist": {
+   "aliases": [
+    "data science",
+    "data analyst",
+    "junior data scientist"
+   ],
+   "core": [
+    "python",
+    "sql",
+    "statistics",
+    "machine learning"
+   ],
+   "common": [
+    "pandas",
+    "numpy",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "data visualization",
+    "data analysis",
+    "tableau",
+    "power bi",
+    "excel",
+    "feature engineering",
+    "jupyter",
+    "xgboost",
+    "spark",
+    "deep learning"
+   ]
+  },
+  "full stack developer": {
+   "aliases": [
+    "full-stack developer",
+    "full stack engineer",
+    "fullstack developer",
+    "mern stack developer",
+    "software engineer",
+    "software developer"
+   ],
+   "core": [
+    "javascript",
+    "html",
+    "css",
+    "git",
+    "rest apis",
+    "sql"
+   ],
+   "common": [
+    "typescript",
+    "react",
+    "next.js",
+    "node.js",
+    "express.js",
+    "mongodb",
+    "postgresql",
+    "tailwind css",
+    "docker",
+    "redux",
+    "authentication",
+    "graphql",
+    "aws",
+    "jest",
+    "ci/cd",
+    "python",
+    "vercel"
+   ]
+  },
+  "frontend developer": {
+   "aliases": [
+    "front-end developer",
+    "frontend engineer",
+    "ui developer",
+    "react developer"
+   ],
+   "core": [
+    "javascript",
+    "html",
+    "css",
+    "git"
+   ],
+   "common": [
+    "typescript",
+    "react",
+    "next.js",
+    "vue.js",
+    "angular",
+    "redux",
+    "tailwind css",
+    "rest apis",
+    "jest",
+    "webpack",
+    "vite",
+    "figma",
+    "playwright",
+    "cypress",
+    "web security"
+   ]
+  },
+  "devops engineer": {
+   "aliases": [
+    "site reliability engineer",
+    "sre",
+    "cloud engineer",
+    "platform engineer"
+   ],
+   "core": [
+    "linux",
+    "git",
+    "docker",
+    "ci/cd"
+   ],
+   "common": [
+    "kubernetes",
+    "aws",
+    "google cloud",
+    "azure",
+    "terraform",
+    "ansible",
+    "jenkins",
+    "github actions",
+    "bash",
+    "python",
+    "prometheus",
+    "grafana",
+    "nginx",
+    "computer networks"
+   ]
+  }
+ }
+}

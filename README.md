@@ -59,6 +59,15 @@ Everything goes through environment variables; see [.env.example](.env.example).
 provider or key is hardcoded. If an integration isn't configured, the app says so. It never fakes
 results: `/ready` reports configuration status for each integration.
 
+## What works today
+
+- Account, onboarding, preferences, dashboard
+- **Resume intelligence:** PDF/DOCX upload (with OCR for scanned PDFs), rule-based and optional LLM
+  extraction with every AI value checked against your text, skills linked to the project or role that
+  shows them, an explained quality score, guarded AI rewrites, role-tailored versions, PDF/DOCX export.
+
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
+
 ## Security highlights (implemented)
 
 - Argon2id password hashing; short-lived JWT access tokens
@@ -67,12 +76,16 @@ results: `/ready` reports configuration status for each integration.
 - Per-user ownership checks; cross-user isolation covered by tests
 - Structured JSON logs with redaction of secrets, emails and phone numbers
 - Refuses to boot in production with default secrets
+- Uploads are validated by content (not extension), with zip-bomb, macro and encrypted-PDF checks; files sit in private storage under server-generated keys
+- Resume text is passed to LLMs as delimited untrusted data; LLM output is schema-validated and grounded
 
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md): LLM abstraction, grounding, resume pipeline, rubric
+- [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
 - [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
-- AI architecture, API, evaluation and deployment docs are added as those phases land.
+- Evaluation and deployment docs are added as those phases land.
 
 ## Screenshots
 
@@ -81,6 +94,8 @@ results: `/ready` reports configuration status for each integration.
 | ![Landing page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard-light.png) |
 | Onboarding | Dashboard (dark) |
 | ![Onboarding](docs/screenshots/onboarding.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) |
+| Resume review | Tailored version (captured with a local stub LLM) |
+| ![Resume review](docs/screenshots/resume-review.png) | ![Tailored version](docs/screenshots/resume-tailored-version.png) |
 
 ## Known limitations
 

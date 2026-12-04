@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile, useSkills, useSystemStatus } from "@/hooks/use-profile";
+import { useResumes } from "@/hooks/use-resume";
 import { humanize } from "@/lib/utils";
 import type { ExperienceLevel, SystemStatus } from "@/types/api";
 
@@ -28,7 +29,19 @@ const LEVEL_PHRASE: Record<ExperienceLevel, string> = {
 
 type StepState = "done" | "todo" | "unavailable";
 
-function PlanStep({ n, title, body, state }: { n: number; title: string; body: React.ReactNode; state: StepState }) {
+function PlanStep({
+  n,
+  title,
+  body,
+  state,
+  action,
+}: {
+  n: number;
+  title: string;
+  body: React.ReactNode;
+  state: StepState;
+  action?: React.ReactNode;
+}) {
   const Icon = state === "done" ? CheckCircle2 : state === "todo" ? CircleDashed : Clock3;
   const stateLabel = state === "done" ? "Done" : state === "todo" ? "To do" : "Not available yet";
   return (
@@ -45,6 +58,7 @@ function PlanStep({ n, title, body, state }: { n: number; title: string; body: R
           </span>
         </div>
         <p className="text-sm text-muted-foreground">{body}</p>
+        {action && <div className="pt-1">{action}</div>}
       </div>
     </li>
   );
@@ -79,6 +93,7 @@ export default function DashboardPage() {
   const { data, isPending } = useProfile();
   const skills = useSkills();
   const system = useSystemStatus();
+  const resumes = useResumes();
 
   if (isPending || !data)
     return (
@@ -93,6 +108,23 @@ export default function DashboardPage() {
   const firstName = user.full_name?.trim().split(/\s+/)[0];
   const sources = jobSourceCount(system.data);
   const llm = system.data?.integrations.llm.configured;
+  const primary = resumes.data?.find((r) => r.is_primary);
+  const score = primary?.versions.filter((v) => !v.is_optimized).at(-1)?.overall_score;
+  const resumeStep: { state: StepState; body: string; cta: string } = !primary
+    ? {
+        state: "todo",
+        body: "Upload a PDF or Word resume. Your skills are pulled from it, each linked to the project or role that shows it.",
+        cta: "Upload resume",
+      }
+    : primary.status === "parsed"
+      ? {
+          state: "done",
+          body: `${primary.original_filename} scores ${score ?? "–"}/100 on the resume review.`,
+          cta: "Open review",
+        }
+      : primary.status === "failed"
+        ? { state: "todo", body: primary.error ?? "We couldn't read your resume.", cta: "Try another file" }
+        : { state: "todo", body: `Reading ${primary.original_filename}…`, cta: "View progress" };
 
   return (
     <>
@@ -126,8 +158,13 @@ export default function DashboardPage() {
               <PlanStep
                 n={2}
                 title="Upload your resume"
-                state="unavailable"
-                body="Resume parsing and review arrive in the next build phase. Your skills will be pulled from it, each linked to the project or role that shows it."
+                state={resumeStep.state}
+                body={resumeStep.body}
+                action={
+                  <Button asChild size="sm" variant={resumeStep.state === "done" ? "outline" : "default"}>
+                    <Link href="/resume">{resumeStep.cta}</Link>
+                  </Button>
+                }
               />
               <PlanStep
                 n={3}
@@ -189,7 +226,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                None yet. They&apos;ll be added from your resume once uploads are available.
+                None yet. Upload your resume and they&apos;ll be added with the evidence behind each one.
               </p>
             )}
           </section>

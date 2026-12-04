@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 14
     AUTH_RATE_LIMIT_PER_MINUTE: int = 10
     API_RATE_LIMIT_PER_MINUTE: int = 120
+    AI_RATE_LIMIT_PER_MINUTE: int = 20  # endpoints that call the LLM
+    MAX_OPTIMIZE_REWRITES: int = 8  # bullets rewritten per role-specific version (bounds cost)
 
     # --- Database / cache ---
     DATABASE_URL: str = "postgresql+asyncpg://careerpilot:careerpilot@localhost:5432/careerpilot"
@@ -49,6 +51,7 @@ class Settings(BaseSettings):
     LLM_FALLBACK_MODEL: str | None = None
     LLM_TIMEOUT_SECONDS: float = 60.0
     LLM_MAX_RETRIES: int = 2
+    LLM_JSON_MODE: bool = True  # send response_format=json_object (disable for providers that reject it)
     OPENROUTER_API_KEY: SecretStr | None = None
 
     # --- Embeddings ---
@@ -78,6 +81,11 @@ class Settings(BaseSettings):
     OBJECT_STORAGE_ACCESS_KEY: SecretStr | None = None
     OBJECT_STORAGE_SECRET_KEY: SecretStr | None = None
     MAX_UPLOAD_MB: int = 5
+    MAX_RESUME_PAGES: int = 10
+    OCR_ENABLED: bool = True  # used only if the `tesseract` binary is installed
+
+    # --- Background work ---
+    TASK_MODE: Literal["inline", "queue"] = "inline"  # queue = arq worker over Redis
 
     # --- Recommendation weights (tunable) ---
     WEIGHT_SKILLS: float = 0.30
@@ -99,6 +107,17 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
+
+    @property
+    def llm_api_key(self) -> str | None:
+        key = self.LLM_API_KEY or self.OPENROUTER_API_KEY
+        return key.get_secret_value() if key else None
+
+    @property
+    def llm_base_url(self) -> str:
+        if self.LLM_BASE_URL:
+            return self.LLM_BASE_URL.rstrip("/")
+        return "https://openrouter.ai/api/v1"
 
     @property
     def llm_configured(self) -> bool:

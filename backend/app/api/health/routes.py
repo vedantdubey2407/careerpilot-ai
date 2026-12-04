@@ -7,6 +7,7 @@ from sqlalchemy import text
 from app.config import get_settings
 from app.core.redis import get_redis
 from app.database.session import get_sessionmaker
+from app.services.resume.files import ocr_available
 
 router = APIRouter(tags=["health"])
 system_router = APIRouter(prefix="/system", tags=["system"])
@@ -27,6 +28,8 @@ def integration_status() -> dict:
             "demo_dataset": s.DEMO_JOBS_ENABLED,
         },
         "storage": s.STORAGE_PROVIDER,
+        "ocr": ocr_available(),
+        "task_mode": s.TASK_MODE,
     }
 
 

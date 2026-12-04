@@ -45,6 +45,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://careerpilot:careerpilot@db:5432/careerpilot
       REDIS_URL: redis://redis:6379/0
       LOCAL_STORAGE_PATH: /app/storage
+      TASK_MODE: queue
     ports: ["8000:8000"]
     volumes: [uploads:/app/storage]
     depends_on:
@@ -61,7 +62,23 @@ services:
     depends_on:
       backend: {condition: service_healthy}
 
-  # Background worker service is added in Phase 4 (see DEVELOPMENT_STATUS.md).
+  worker:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://careerpilot:careerpilot@db:5432/careerpilot
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_STORAGE_PATH: /app/storage
+      TASK_MODE: queue
+    command: ["arq", "app.workers.settings.WorkerSettings"]
+    volumes: [uploads:/app/storage]
+    healthcheck:
+      disable: true
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    stop_grace_period: 60s
 
 volumes:
   pgdata:

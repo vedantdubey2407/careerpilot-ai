@@ -121,3 +121,22 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
+
+/** Authenticated file download (export endpoints). Triggers a browser save. */
+export async function downloadFile(path: string, fallbackName: string, retried = false): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+  const res = await fetch(`${API_BASE}${path}`, { headers, credentials: "include" });
+  if (res.status === 401 && !retried && (await refreshSession())) return downloadFile(path, fallbackName, true);
+  if (!res.ok) throw await parseError(res);
+  const disp = res.headers.get("content-disposition") ?? "";
+  const name = /filename="([^"]+)"/.exec(disp)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

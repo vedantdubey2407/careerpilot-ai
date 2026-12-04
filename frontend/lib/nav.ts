@@ -30,8 +30,7 @@ export const NAV: NavItem[] = [
     href: "/resume",
     label: "Resume",
     icon: FileText,
-    live: false,
-    phase: 4,
+    live: true,
     description: "Upload a PDF or DOCX, check what was extracted, and get a scored, explained resume review.",
   },
   {

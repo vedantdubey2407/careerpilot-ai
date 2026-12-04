@@ -9,9 +9,11 @@ from app.api.auth.routes import router as auth_router
 from app.api.health.routes import router as health_router
 from app.api.health.routes import system_router
 from app.api.profile.routes import router as profile_router
+from app.api.resume.routes import router as resume_router
 from app.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.redis import close_redis
+from app.core.tasks import close_task_pool
 from app.database.session import dispose_engine
 from app.middleware.rate_limit import rate_limiter
 from app.middleware.request_context import RequestContextMiddleware
@@ -26,6 +28,7 @@ async def lifespan(_: FastAPI):
     yield
     await dispose_engine()
     await close_redis()
+    await close_task_pool()
 
 
 def create_app() -> FastAPI:
@@ -53,6 +56,7 @@ def create_app() -> FastAPI:
     api_limit = [Depends(rate_limiter("api"))]
     app.include_router(auth_router, prefix=s.API_V1_PREFIX)
     app.include_router(profile_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    app.include_router(resume_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(system_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     return app
 

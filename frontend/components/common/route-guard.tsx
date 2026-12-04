@@ -61,14 +61,21 @@ export function RequireAuth({
   return <>{children}</>;
 }
 
-/** For /login and /register: signed-in users go straight to the app. */
+/**
+ * For /login and /register: people who arrive already signed in go straight to the app.
+ * Someone who signs in *on* this page is navigated by the form itself (to onboarding or `next`),
+ * so this guard must not race it with its own redirect.
+ */
 export function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();
+  const sawAnonymous = React.useRef(false);
+  if (status === "anonymous") sawAnonymous.current = true;
+  const arrivedSignedIn = status === "authenticated" && !sawAnonymous.current;
   React.useEffect(() => {
-    if (status === "authenticated") router.replace("/dashboard");
-  }, [status, router]);
+    if (arrivedSignedIn) router.replace("/dashboard");
+  }, [arrivedSignedIn, router]);
   if (status === "loading") return <FullScreenLoader label="Checking your session" />;
-  if (status === "authenticated") return <FullScreenLoader label="Opening your dashboard" />;
+  if (arrivedSignedIn) return <FullScreenLoader label="Opening your dashboard" />;
   return <>{children}</>;
 }
