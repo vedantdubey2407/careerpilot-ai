@@ -159,6 +159,11 @@ recorded response shapes and the bundled sample dataset only. Network access for
 to the cloud environment afterwards and applies to **new** sessions: remotive.com, www.arbeitnow.com,
 boards-api.greenhouse.io, api.lever.co, api.eu.lever.co, api.adzuna.com, huggingface.co (+ CDN hosts).
 
+**Shortcut for steps 1–3 and the model download, on any machine with internet:**
+`pip install httpx fastembed && python infrastructure/scripts/live_check.py`. It's read-only and prints a
+report: connectivity, real field names vs the connectors, which Greenhouse/Lever boards exist and have
+India/remote engineering roles, and whether the fastembed model loads.
+
 Checklist for the next session (record actual results here, then remove this section):
 1. **Connectivity:** `curl -s -o /dev/null -w "%{http_code}" https://remotive.com/api/remote-jobs?limit=1`
    (and likewise for each host). Expect 200, not `403 agent proxy`.
