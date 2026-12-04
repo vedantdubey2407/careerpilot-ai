@@ -8,8 +8,8 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
-backend/storage/
-storage/
+/backend/storage/
+/storage/
 node_modules/
 .next/
 frontend/out/
