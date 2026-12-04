@@ -84,8 +84,9 @@ environment). The CI workflow runs the backend suite against `pgvector/pgvector:
   contrast in the sidebar, mobile header).
 
 **Not verified:** `docker compose up` and the image builds (no Docker daemon in the build environment).
-Both CI workflows (backend tests; frontend build plus Playwright against a live backend) are configured
-but haven't been seen running on GitHub yet.
+Both GitHub Actions workflows ran on GitHub for commit `cb2f097` and passed: `backend-ci` (lint, types,
+migration round-trip, pytest) and `frontend-ci` (typecheck, lint, format, build, and Playwright against
+a live backend with Postgres and Redis).
 
 ## Known gaps carried forward
 
