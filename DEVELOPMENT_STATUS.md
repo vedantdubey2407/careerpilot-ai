@@ -136,6 +136,8 @@ Verification:
   "26 CGPA"; a register→onboarding redirect race; the education line had a leading comma; stale
   confidence labels on generated versions.
 
+**CI:** both workflows passed on GitHub for `ea75a09` (backend tests including OCR, and the frontend build plus Playwright against a live backend). Two problems were fixed on the way: an over-broad `.gitignore` rule (`storage/`) had excluded the `app/integrations/storage` source package from the repo, and a test was flaky because of a time-dependent PDF fixture.
+
 **Not verified:** extraction quality with a real hosted LLM (no API key here). Set `LLM_PROVIDER`,
 `LLM_API_KEY` and `LLM_MODEL`, then use "Read again" on a resume to compare. Docker image builds are still
 unverified locally (no daemon); CI covers the code paths.
