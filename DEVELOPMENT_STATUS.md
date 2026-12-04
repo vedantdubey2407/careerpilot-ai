@@ -216,6 +216,7 @@ Verification (this session):
   remove chips → explained results; filters plus an honest sources panel; job detail with your-skill
   overlap after a resume upload.
 - ruff, mypy, tsc, eslint, prettier and next build are all clean.
+- **CI:** both GitHub workflows passed for `3dcf322`. The frontend E2E job seeds the labelled sample dataset with the lexical embedder.
 
 ## Next steps (Phase 6: recommendations)
 
