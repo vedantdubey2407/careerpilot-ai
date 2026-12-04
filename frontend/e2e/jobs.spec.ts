@@ -66,7 +66,8 @@ test("job detail shows skills against my resume and links to the original", asyn
 
   await card.getByRole("link", { name: "Backend Engineer Intern" }).click();
   await expect(page.getByRole("heading", { name: "Backend Engineer Intern", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /View original posting/ })).toHaveAttribute("href", /example\.com/);
+  // Sample postings are labelled as such even on the outbound link.
+  await expect(page.getByRole("link", { name: /View sample posting/ })).toHaveAttribute("href", /example\.com/);
   await expect(page.getByText(/doesn't mean you don't have it/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Similar postings" })).toBeVisible();
 });
