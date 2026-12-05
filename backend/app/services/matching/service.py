@@ -297,6 +297,7 @@ class RecommendationService:
                 semantic_floor=floor,
                 semantic_ceil=ceil,
                 lexical=lexical,
+                caps=s.match_caps(),
             )
             scored.append((job, r))
 

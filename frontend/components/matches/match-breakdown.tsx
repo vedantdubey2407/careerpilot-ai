@@ -16,6 +16,8 @@ export function MatchBreakdown({ rec, open }: { rec: Recommendation; open: boole
   const notes = PARTS.map((p) => detail.data?.breakdown.components[p.key].details)
     .map((d) => (d && typeof d.note === "string" ? d.note : d && typeof d.reason === "string" ? d.reason : null))
     .filter((n): n is string => !!n);
+  // Caps are shown in the table and under the score bar; don't repeat them here.
+  const concerns = rec.explanation.concerns.filter((c) => !c.startsWith("Score capped at"));
   const total = PARTS.reduce((s, p) => s + rec.components[p.key].contribution, 0);
 
   return (
@@ -28,13 +30,13 @@ export function MatchBreakdown({ rec, open }: { rec: Recommendation; open: boole
               <th scope="col" className="pb-2 font-normal">
                 Part
               </th>
-              <th scope="col" className="pb-2 text-right font-normal">
+              <th scope="col" className="pb-2 pl-4 text-right font-normal">
                 Score
               </th>
-              <th scope="col" className="pb-2 text-right font-normal">
+              <th scope="col" className="pb-2 pl-4 text-right font-normal">
                 Weight
               </th>
-              <th scope="col" className="pb-2 text-right font-normal">
+              <th scope="col" className="pb-2 pl-4 text-right font-normal">
                 Points
               </th>
             </tr>
@@ -59,13 +61,33 @@ export function MatchBreakdown({ rec, open }: { rec: Recommendation; open: boole
                 </tr>
               );
             })}
+            {rec.caps_applied.length > 0 && (
+              <tr className="border-t-2 border-border">
+                <th scope="row" className="pt-2 font-normal">
+                  Weighted total
+                </th>
+                <td />
+                <td />
+                <td className="pt-2 text-right">{total.toFixed(1)}</td>
+              </tr>
+            )}
+            {rec.caps_applied.map((c) => (
+              <tr key={c.rule} className="text-rust">
+                <th scope="row" className="pt-1 font-normal">
+                  Capped: {c.reason}
+                </th>
+                <td />
+                <td />
+                <td className="pt-1 text-right">≤ {c.cap}</td>
+              </tr>
+            ))}
             <tr className="border-t-2 border-border font-medium">
               <th scope="row" className="pt-2 font-medium">
                 Match score
               </th>
               <td />
               <td />
-              <td className="pt-2 text-right">{total.toFixed(1)}</td>
+              <td className="pt-2 text-right">{rec.score.toFixed(1)}</td>
             </tr>
           </tbody>
         </table>
@@ -95,9 +117,9 @@ export function MatchBreakdown({ rec, open }: { rec: Recommendation; open: boole
             ))}
           </ul>
         )}
-        {rec.explanation.concerns.length > 0 && (
+        {concerns.length > 0 && (
           <ul className="space-y-1">
-            {rec.explanation.concerns.map((c) => (
+            {concerns.map((c) => (
               <li key={c} className="flex gap-2">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-rust" aria-hidden />
                 <span>{c}</span>

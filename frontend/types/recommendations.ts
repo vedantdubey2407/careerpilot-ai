@@ -19,9 +19,19 @@ export interface MatchExplanation {
   skills_missing_preferred: string[];
 }
 
+export interface ScoreCap {
+  rule: "outside_your_country" | "seniority_gap" | string;
+  cap: number;
+  reason: string;
+}
+
 export interface Recommendation {
   id: string;
+  /** Final score, after any cap. */
   score: number;
+  /** Sum of the weighted parts before caps. */
+  weighted_score: number;
+  caps_applied: ScoreCap[];
   job: JobCard;
   components: Record<ComponentKey, ComponentScore>;
   explanation: MatchExplanation;

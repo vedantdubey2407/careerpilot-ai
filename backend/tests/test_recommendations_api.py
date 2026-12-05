@@ -93,7 +93,9 @@ async def test_generate_rank_and_explain(client, auth_headers, demo):  # noqa: A
     assert sum(c["contribution"] for c in comps.values()) == pytest.approx(top["score"], abs=0.1)
 
     d = (await client.get(f"/api/v1/recommendations/{top['id']}", headers=h)).json()
-    assert d["breakdown"]["scoring_version"] == "match-v1"
+    assert d["breakdown"]["scoring_version"] == "match-v2"
+    assert d["breakdown"]["weighted_score"] >= d["score"] and isinstance(d["breakdown"]["caps"], list)
+    assert d["weighted_score"] >= d["score"] and isinstance(d["caps_applied"], list)
     skills = d["breakdown"]["components"]["skills"]["details"]["skills"]
     assert {"skill", "importance", "weight", "strength", "basis"} <= set(skills[0])
 

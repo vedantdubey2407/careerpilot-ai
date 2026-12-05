@@ -28,9 +28,17 @@ class MatchExplanation(BaseModel):
     skills_missing_preferred: list[str]
 
 
+class ScoreCap(BaseModel):
+    rule: str  # outside_your_country | seniority_gap
+    cap: float
+    reason: str
+
+
 class RecommendationOut(BaseModel):
     id: uuid.UUID
-    score: float
+    score: float  # final score, after any cap
+    weighted_score: float  # sum of the weighted components before caps
+    caps_applied: list[ScoreCap]
     job: JobCard
     components: dict[str, ComponentScore]
     explanation: MatchExplanation

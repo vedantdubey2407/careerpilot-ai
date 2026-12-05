@@ -8,6 +8,7 @@ publish date; `updated_at` is kept in `raw` and posted_at is left empty rather t
 from __future__ import annotations
 
 import html
+import re
 
 import httpx
 
@@ -63,5 +64,7 @@ def _company_name(data: dict, scope: str) -> str:
     # else a readable form of the board token.
     for j in data.get("jobs") or []:
         if isinstance(j.get("company_name"), str) and j["company_name"].strip():
-            return j["company_name"].strip()
+            # Some boards name themselves "Rubrik Job Board" / "Acme Careers"; keep the company.
+            name = re.sub(r"\s*[-–|]?\s*(job board|careers?|jobs)$", "", j["company_name"].strip(), flags=re.I)
+            return name or j["company_name"].strip()
     return scope.replace("-", " ").replace("_", " ").title()

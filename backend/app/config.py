@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     MATCH_POOL_SIZE: int = 300  # candidate postings scored per generation
     MATCH_STORE_LIMIT: int = 50  # recommendations kept per user
     MATCH_MAX_PER_COMPANY: int = 3  # diversity cap
+    # Eligibility caps on the final score (see docs/AI_ARCHITECTURE.md, "Recommendations").
+    MATCH_CAP_ABROAD: float = 45.0  # job in another country you didn't list
+    MATCH_CAP_LEVEL_GAP: float = 55.0  # role two or more levels above yours
 
     @field_validator(
         "CORS_ORIGINS",
@@ -164,6 +167,11 @@ class Settings(BaseSettings):
         if not self.MATCH_SEMANTIC_FLOOR_LEXICAL < self.MATCH_SEMANTIC_CEIL_LEXICAL:
             raise ValueError("MATCH_SEMANTIC_FLOOR_LEXICAL must be below MATCH_SEMANTIC_CEIL_LEXICAL")
         return self
+
+    def match_caps(self):
+        from app.services.matching.scorer import Caps
+
+        return Caps(abroad=self.MATCH_CAP_ABROAD, level_gap=self.MATCH_CAP_LEVEL_GAP)
 
     def match_weights(self):
         from app.services.matching.scorer import Weights

@@ -145,9 +145,48 @@ def test_skills_weights_importance_and_evidence():
     assert any("Kubernetes" in c for c in comp.concerns)
 
 
-def test_skills_unavailable_when_posting_lists_none():
+def test_posting_without_skills_is_weak_evidence_for_a_technical_profile():
     comp, *_ = score_skills(cand(), job(skills=[]))
-    assert comp.score is None and comp.concerns
+    assert comp.score == 30 and comp.concerns  # not redistributed: that inflated non-technical roles
+    few = cand(skills={"python": CandidateSkillIn("python", "Python")})
+    comp, *_ = score_skills(few, job(skills=[]))
+    assert comp.score is None  # too little on the profile to judge
+
+
+def test_job_abroad_is_capped():
+    berlin = job(location="Berlin, Germany", country=None)
+    r = match(cand(), berlin, similarity=0.6, weights=Weights())
+    assert r.weighted_score > 45 and r.score == 45
+    assert r.caps[0]["rule"] == "outside_your_country" and r.caps[0]["applied"]
+    assert r.concerns[0].startswith("Score capped at 45")
+    # Listing the city as a preference lifts the cap
+    r2 = match(cand(preferred_locations=["Bengaluru", "Berlin"]), berlin, similarity=0.6, weights=Weights())
+    assert r2.caps == [] and r2.score > 45
+    # Remote restricted to another region is capped too; open remote isn't
+    us = match(cand(), job(work_mode=WorkMode.remote, location="USA only"), similarity=0.6, weights=Weights())
+    assert us.score <= 45
+    ww = match(cand(), job(work_mode=WorkMode.remote, location="Worldwide"), similarity=0.6, weights=Weights())
+    assert ww.caps == []
+    # Same-country jobs are never capped for location
+    assert match(cand(), job(location="Pune, India"), similarity=0.6, weights=Weights()).caps == []
+
+
+def test_large_seniority_gap_is_capped():
+    lead = job(experience_level=ExperienceLevel.lead, employment_type=EmploymentType.full_time)
+    r = match(cand(), lead, similarity=0.6, weights=Weights())
+    assert r.score <= 55 and any(c["rule"] == "seniority_gap" for c in r.caps)
+    mid = job(experience_level=ExperienceLevel.mid, employment_type=EmploymentType.full_time)
+    # student vs mid: gap 1 after the student adjustment, so no cap
+    assert not match(cand(), mid, similarity=0.6, weights=Weights()).caps
+
+
+def test_caps_are_configurable():
+    from app.services.matching.scorer import Caps
+
+    r = match(
+        cand(), job(location="Berlin, Germany", country=None), similarity=0.6, weights=Weights(), caps=Caps(abroad=60)
+    )
+    assert r.score == min(60, r.weighted_score)
 
 
 # ------------------------------------------------------------------ experience

@@ -139,6 +139,7 @@ async def score_pairs(data: dict) -> list[Pair]:
                 semantic_floor=floor,
                 semantic_ceil=ceil,
                 lexical=not emb.semantic,
+                caps=s.match_caps(),
             )
             pairs.append(Pair(p["id"], jid, {k: c.score for k, c in r.components.items()}))
     return pairs

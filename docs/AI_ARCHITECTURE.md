@@ -151,14 +151,28 @@ flowchart LR
   (`remote_ok`), recency, and skills after "requiring/with/using" become must-mention filters. The
   rest becomes the free-text query.
 
-## Recommendations (`services/matching/`, scoring version `match-v1`)
+## Recommendations (`services/matching/`, scoring version `match-v2`)
 
 Deterministic and inspectable: no LLM is involved in ranking or in the explanation text.
 
-`MATCH = Σ effective_weight × component`, each component 0–100, configured weights 0.30 skills /
+`MATCH = min(Σ effective_weight × component, applicable caps)`, each component 0–100, configured weights 0.30 skills /
 0.25 experience / 0.20 semantic / 0.15 location / 0.10 preference (`WEIGHT_*`, validated to sum to 1).
-A component that can't be computed (no embedding; a posting with no recognisable skills) is marked
-unavailable and its weight is shared among the others, so missing data is never scored as zero.
+A component that can't be computed (no embedding) is marked unavailable and its weight is shared among
+the others, so missing data is never scored as zero.
+
+**Eligibility caps (added in `match-v2` after the first live run, 2026-12-05).** On live postings,
+foreign on-site internships and lead-level roles reached 71–80 for a Bengaluru student because location
+(15%) and one experience sub-score couldn't pull a strong weighted sum down far enough. Caps fix that
+without changing weights: a job outside the candidate's country that isn't in their preferred locations
+(or remote work restricted to another region) is capped at `MATCH_CAP_ABROAD` (45); a role two or more
+levels above the candidate is capped at `MATCH_CAP_LEVEL_GAP` (55). The breakdown keeps the pre-cap
+`weighted_score` and lists each cap and whether it applied, and the UI shows both.
+
+**Postings with no recognisable skills** score 30 on skills when the candidate has three or more skills,
+instead of being dropped from the formula. In `match-v1` they were dropped, which pushed a
+product-management internship to 80.5 for an engineering student. A posting that names none of 188
+tracked skills is usually a non-technical role. With fewer than three candidate skills there isn't
+enough to judge, and the old redistribution applies.
 
 - **Skills:** each posting skill is weighted by importance (required 1.0, preferred 0.5, mentioned 0.2)
   and credited by strength on the candidate side: assessed level if any (strong 1.0, intermediate 0.85,
@@ -200,6 +214,9 @@ the full breakdown, weights and scoring version. Stale rows are removed; regener
   aren't merged.
 - Recommendation weights and component formulas are hand-set; the persona evaluation (docs/EVALUATION.md)
   is too small to tune them, and it didn't justify changing them.
+- Country detection only recognises India (cities and the word). Caps for candidates elsewhere apply
+  only when the job's location names a different country explicitly matched by `detect_country`, so
+  outside India the abroad cap rarely fires.
 - Feedback adjusts the preference component only; it doesn't yet retrain anything or reweight skills.
 - Role keyword baselines are curated, not measured. Phase 8 replaces them with demand computed from
   ingested postings.

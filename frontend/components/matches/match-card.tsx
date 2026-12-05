@@ -52,7 +52,12 @@ export function MatchCard({ rec }: { rec: Recommendation }) {
         <JobBadges job={job} />
 
         <p className="max-w-[70ch]">{e.summary}</p>
-        <ScoreBar components={rec.components} score={rec.score} className="max-w-xl" />
+        <ScoreBar components={rec.components} score={rec.score} weighted={rec.weighted_score} className="max-w-xl" />
+        {rec.caps_applied.map((c) => (
+          <p key={c.rule} className="-mt-1 text-sm text-rust">
+            Capped at {c.cap}: {c.reason}
+          </p>
+        ))}
 
         {(e.skills_matched.length > 0 || e.skills_missing_required.length > 0) && (
           <div className="flex flex-wrap items-center gap-1.5 text-sm">

@@ -188,3 +188,12 @@ class TestNormalize:
         b = dedupe_hash("Testlab", "Machine Learning Engineer", "Berlin")
         c = dedupe_hash("Testlab", "Machine Learning Engineer", "Munich")
         assert a == b != c
+
+
+def test_greenhouse_company_name_drops_board_suffix():
+    from app.integrations.jobs.greenhouse import _company_name
+
+    assert _company_name({"jobs": [{"company_name": "Rubrik Job Board"}]}, "rubrik") == "Rubrik"
+    assert _company_name({"jobs": [{"company_name": "Acme Careers"}]}, "acme") == "Acme"
+    assert _company_name({"jobs": [{"company_name": "GitLab"}]}, "gitlab") == "GitLab"
+    assert _company_name({"jobs": [{}]}, "big-co") == "Big Co"

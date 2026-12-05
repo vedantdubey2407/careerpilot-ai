@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 
 from app.models.enums import EmploymentType, ExperienceLevel, SkillImportance, SkillLevel, WorkMode
 
-SCORING_VERSION = "match-v1"
+SCORING_VERSION = "match-v2"
+NO_SKILLS_SCORE = 30.0
 
 IMPORTANCE_WEIGHT = {SkillImportance.required: 1.0, SkillImportance.preferred: 0.5, SkillImportance.mentioned: 0.2}
 LEVEL_ORDINAL = {
@@ -130,6 +131,12 @@ class Weights:
 
 
 @dataclass
+class Caps:
+    abroad: float = 45.0  # job abroad (or remote restricted to another region) not in your preferences
+    level_gap: float = 55.0  # role two or more levels above yours
+
+
+@dataclass
 class Component:
     score: float | None  # 0–100, None = unavailable
     details: dict
@@ -140,6 +147,8 @@ class Component:
 @dataclass
 class MatchResult:
     score: float
+    weighted_score: float
+    caps: list[dict]
     components: dict[str, Component]
     weights: dict[str, float]
     effective_weights: dict[str, float]
@@ -163,7 +172,10 @@ class MatchResult:
                 }
                 for k, c in self.components.items()
             },
-            "formula": "sum(effective_weight * component_score); unavailable components' weight is redistributed",
+            "weighted_score": self.weighted_score,
+            "caps": self.caps,
+            "formula": "min(sum(effective_weight * component_score), applicable caps); "
+            "unavailable components' weight is redistributed",
             "scoring_version": SCORING_VERSION,
         }
 
@@ -199,10 +211,22 @@ def _strength(cs: CandidateSkillIn) -> tuple[float, str]:
 
 def score_skills(c: CandidateFeatures, j: JobFeatures) -> tuple[Component, list[str], list[str], list[str]]:
     if not j.skills:
+        if len(c.skills) >= 3:
+            # Technical postings almost always name tools; one that names none is usually a non-technical role.
+            return (
+                Component(
+                    NO_SKILLS_SCORE,
+                    {"note": "The posting names none of the skills we track; scored as weak evidence of fit."},
+                    concerns=["The posting doesn't name any of the skills we track (often a non-technical role)."],
+                ),
+                [],
+                [],
+                [],
+            )
         return (
             Component(
                 None,
-                {"reason": "The posting lists no skills we recognise."},
+                {"reason": "The posting lists no skills we recognise, and your profile has too few to judge."},
                 concerns=["The posting doesn't list recognisable skills, so skill fit couldn't be scored."],
             ),
             [],
@@ -411,6 +435,7 @@ def score_location(c: CandidateFeatures, j: JobFeatures) -> Component:
             return Component(100, details, positives=["Remote role open to your location."])
         if not country:
             return Component(70, details, concerns=[f"Remote, but limited to {j.location}; check eligibility."])
+        details["outside_your_country"] = True
         return Component(35, details, concerns=[f"Remote only within {j.location}."])
     hit = _loc_match(prefs, j.location)
     mode_ok = not modes or j.work_mode.value in modes or j.work_mode == WorkMode.unknown
@@ -420,6 +445,8 @@ def score_location(c: CandidateFeatures, j: JobFeatures) -> Component:
         score, pos, con = 65.0, [], [f"{j.location} isn't one of your preferred cities (same country)."]
     else:
         score, pos, con = 20.0, [], [f"Based in {j.location or 'an unstated location'}; would need relocation."]
+        if country and j.location and (j.country or "").lower() != country:
+            details["outside_your_country"] = True
     if not mode_ok:
         score = min(score, 30.0)
         con.append(f"{j.work_mode.value.capitalize()} role; you prefer {', '.join(sorted(modes))}.")
@@ -544,7 +571,9 @@ def match(
     semantic_floor: float = 0.10,
     semantic_ceil: float = 0.60,
     lexical: bool = False,
+    caps: Caps | None = None,
 ) -> MatchResult:
+    caps = caps or Caps()
     skills, matched, miss_req, miss_pref = score_skills(c, j)
     comps = {
         "skills": skills,
@@ -558,11 +587,40 @@ def match(
     norm = sum(avail.values()) or 1.0
     eff = {k: (avail[k] / norm if k in avail else 0.0) for k in comps}
     contrib = {k: eff[k] * (comps[k].score or 0.0) for k in comps}
-    score = round(sum(contrib.values()), 1)
+    weighted = round(sum(contrib.values()), 1)
     positives = [p for comp in comps.values() for p in comp.positives]
     concerns = [p for comp in comps.values() for p in comp.concerns]
+
+    # Eligibility caps: a job you realistically can't take shouldn't outrank ones you can, however well
+    # the other parts score. Each applied cap is recorded in the breakdown and named in the concerns.
+    applied: list[dict] = []
+    if comps["location"].details.get("outside_your_country"):
+        applied.append(
+            {
+                "rule": "outside_your_country",
+                "cap": caps.abroad,
+                "reason": "The job is in another country and isn't in your preferred locations.",
+            }
+        )
+    gap = comps["experience"].details.get("level_gap")
+    if isinstance(gap, int) and gap >= 2:
+        applied.append(
+            {"rule": "seniority_gap", "cap": caps.level_gap, "reason": f"The role is {gap} levels above yours."}
+        )
+    score = weighted
+    for cap in applied:
+        if score > cap["cap"]:
+            score = float(cap["cap"])
+            cap["applied"] = True
+        else:
+            cap["applied"] = False
+    for cap in applied:
+        if cap["applied"]:
+            concerns.insert(0, f"Score capped at {cap['cap']:g}: {cap['reason']}")
     return MatchResult(
         score=score,
+        weighted_score=weighted,
+        caps=applied,
         components=comps,
         weights=w,
         effective_weights=eff,

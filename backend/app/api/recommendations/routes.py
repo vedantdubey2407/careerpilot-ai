@@ -20,6 +20,7 @@ from app.schemas.recommendations import (
     RecommendationDetail,
     RecommendationList,
     RecommendationOut,
+    ScoreCap,
     Status,
 )
 from app.services.jobs.presenter import to_card, user_skill_names
@@ -41,9 +42,16 @@ def _out(rec: Recommendation, job: Job, fb: FeedbackType | None, mine: set[str] 
     }
     card = to_card(job, mine)
     card.match_score, card.feedback = rec.score, fb
+    caps = [
+        ScoreCap(rule=c["rule"], cap=c["cap"], reason=c["reason"])
+        for c in rec.breakdown.get("caps", [])
+        if c.get("applied")
+    ]
     return RecommendationOut(
         id=rec.id,
         score=rec.score,
+        weighted_score=rec.breakdown.get("weighted_score", rec.score),
+        caps_applied=caps,
         job=card,
         components=comps,
         explanation=MatchExplanation(**rec.explanation),

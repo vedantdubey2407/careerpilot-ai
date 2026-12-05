@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Real-model job search evaluated (hybrid NDCG@5 0.942). Still pending: Phase 5 live ingest. Next: Phase 7 (agents and RAG).**
+Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Real-model job search evaluated (hybrid NDCG@5 0.942). Live ingest done (4,404 postings). Next: Phase 7 (agents and RAG).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -171,12 +171,29 @@ The confirmed boards are now in `.env.example`.
 **Windows note:** without Developer Mode, the Hugging Face cache can't create symlinks. The first
 download attempt logs `WinError 1314`, then fastembed falls back and succeeds. Docker or WSL avoids this.
 
-### Still pending (needs a networked machine with the database: `docker compose up`)
-1. **Ingest:** `REMOTIVE_ENABLED=true ARBEITNOW_ENABLED=true EMBEDDING_PROVIDER=fastembed python -m app.cli ingest`
-   (boards from `.env.example`). Record counts, failures and timing.
-2. ~~Real-model evaluation~~ Done 2026-12-05: semantic NDCG@5 0.953, hybrid 0.942 (recall 0.981). See docs/EVALUATION.md.
-3. **Search spot-check on live jobs:** the spec example query plus 4 more; note quality issues honestly.
-4. **Adzuna (India):** the same checks once a key is available.
+### Live ingest (2026-12-05, owner's machine, Docker Compose, fastembed MiniLM)
+
+`python -m app.cli ingest` imported **4,404 active postings** with embeddings: Greenhouse 3,185 (groww 9,
+rubrik 230, databricks 847, stripe 750, gitlab 231, anthropic 668, airbnb 191, coinbase 259), Arbeitnow
+898, Lever 292 (cred 11, meesho 60, zeta 37, paytm 184), Remotive 15, plus the 14 labelled samples.
+121 cross-source duplicates were caught. Remotive's free API returns only a small, 24-hour-delayed
+sample (15 jobs across both categories); that's the provider, not the connector. The cooldown correctly
+skipped a second Remotive fetch the same day.
+
+**Real-model job search** (same day, sample-only database): semantic NDCG@5 0.953, hybrid 0.942,
+recall@5 0.981 (docs/EVALUATION.md).
+
+**First live matches exposed three scorer problems** (top 15 for the owner's profile): on-site jobs in
+Berlin, Amsterdam, Belgrade, Toronto, Tokyo and Munich scored 71–80; a product-management internship with
+no tracked skills scored 80.5; a lead-level "Applied AI Architect" scored 72.9 for a student. Fixed in
+scoring version `match-v2`: eligibility caps for jobs abroad (45) and large seniority gaps (55), and
+postings without tracked skills now score 30 on skills instead of dropping out of the formula. Also fixed
+"Rubrik Job Board" → "Rubrik" (Greenhouse board names) and a frontend container healthcheck that failed
+on IPv6 `localhost`. The persona evaluation is unchanged (sample postings are all in India or remote);
+re-check the live top 15 after regenerating.
+
+**For real use, set `DEMO_JOBS_ENABLED=false`:** the labelled samples are clearly marked, but they
+compete with real postings in matches.
 
 ## Phase 5 — built and tested offline
 
@@ -258,8 +275,9 @@ score reaches NDCG@5 **0.981**, recall@5 1.000 and MRR 1.000, above every single
 stay. One weak spot: an unrelated entry-level role ranks second for the data-analyst persona. Details
 in docs/EVALUATION.md.
 
-**Not verified yet:** matches on live postings (needs the Phase 5 live ingest). After an ingest,
-generate matches for a real profile and record what ranks where.
+**Live postings (2026-12-05):** first run on 4,404 live postings exposed jobs abroad, non-technical
+roles and lead roles ranking too high; fixed in `match-v2` (see "Live ingest" above). Still to do:
+regenerate on the live data and confirm the new top 15.
 
 ## Next steps (Phase 7: agents and RAG)
 
