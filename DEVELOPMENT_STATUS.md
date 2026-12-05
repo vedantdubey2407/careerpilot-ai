@@ -14,7 +14,7 @@ as done unless it was run.
 | 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
-| 6 | Recommendation engine, explanations, feedback | ✅ Done (see verification; real-model eval pending) |
+| 6 | Recommendation engine, explanations, feedback | ✅ Done (real-model eval done; live-postings check pending) |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⏳ Next |
 | 8 | Skill gaps, roadmaps, market insights | ⬜ |
 | 9 | Interviews, application tracker, document generation | ⬜ |
@@ -253,9 +253,14 @@ lexical embedder (the only offline configuration). Design: docs/AI_ARCHITECTURE.
   Playwright **16 passed** (new: matches need a resume; ranked matches explain themselves, save,
   dismiss, detail page). ruff, mypy, tsc, eslint, prettier, `next build` and `alembic check` clean.
 
-**Not verified yet:** ranking with the real MiniLM model and on live postings (needs the Phase 5 live
-ingest). Run `EMBEDDING_PROVIDER=fastembed python -m app.evaluation.recommendation --tune`, then
-generate matches for a real profile after a live ingest, and record both here.
+**Real-model evaluation (2026-12-05, owner's machine, `bdda828`):** with fastembed MiniLM the full
+score reaches NDCG@5 **0.981**, recall@5 1.000 and MRR 1.000, above every single-signal baseline
+(semantic only 0.935). Leave-one-out tuned weights score 0.961 on held-out personas, so the defaults
+stay. One weak spot: an unrelated entry-level role ranks second for the data-analyst persona. Details
+in docs/EVALUATION.md.
+
+**Not verified yet:** matches on live postings (needs the Phase 5 live ingest). After an ingest,
+generate matches for a real profile and record what ranks where.
 
 ## Next steps (Phase 7: agents and RAG)
 

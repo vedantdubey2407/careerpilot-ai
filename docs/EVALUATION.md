@@ -82,8 +82,51 @@ feedback data before changing them.
 `tests/test_eval_metrics.py` fails CI if the full score drops below NDCG@5 0.90, if any persona's top
 match is unwanted, or if it stops beating skills-only.
 
-**Run 2: real embedding model (fastembed MiniLM).** Not run yet (no model download in the build
-environment). Command: `EMBEDDING_PROVIDER=fastembed python -m app.evaluation.recommendation --tune`.
+**Run 2: real embedding model (`fastembed:sentence-transformers/all-MiniLM-L6-v2`), 2026-12-05,
+commit `bdda828`.** Run by the project owner on Windows (Python 3.13) with
+`EMBEDDING_PROVIDER=fastembed python -m app.evaluation.recommendation --tune`.
+
+| Ranking | Precision@5 | Recall@5 | MRR | NDCG@5 |
+|---|---|---|---|---|
+| Full score (configured weights) | 0.367 | 1.000 | 1.000 | **0.981** |
+| Skills only | 0.333 | 0.944 | 0.917 | 0.866 |
+| Semantic only | 0.367 | 1.000 | 0.917 | 0.935 |
+| Preference only | 0.367 | 1.000 | 0.917 | 0.913 |
+| Equal weights | 0.367 | 1.000 | 1.000 | 0.982 |
+
+Per persona (full score), top 5 with grades:
+
+| Persona | NDCG@5 | Top 5 (grade) |
+|---|---|---|
+| backend-student | 0.990 | demo-001 (3), demo-011 (3), demo-013 (1), demo-002 (2), demo-004 (1) |
+| ml-student | 1.000 | demo-012 (3), demo-003 (3), demo-004 (2), demo-011 (1), demo-001 (1) |
+| data-analyst-fresher | 0.922 | demo-005 (3), demo-014 (0), demo-003 (1), demo-001 (0), demo-011 (0) |
+| frontend-2y | 1.000 | demo-006 (3), demo-007 (3), demo-002 (0), demo-013 (0), demo-009 (0) |
+| senior-data-scientist | 0.986 | demo-010 (3), demo-003 (1), demo-005 (0), demo-008 (0), demo-004 (1) |
+| devops-3y | 0.986 | demo-008 (3), demo-009 (1), demo-002 (0), demo-003 (0), demo-013 (1) |
+
+Tuning (leave-one-persona-out, 3,876 weight combinations): defaults **0.981**; weights tuned on the
+other five personas score **0.961** on the held-out one; best in-sample weights (skills 0.05,
+experience 0.10, semantic 0.40, location 0.10, preference 0.35) reach 0.998 but don't generalise.
+
+**What changed vs Run 1 (lexical):** the full score rises from 0.944 to 0.981 NDCG@5, and every wanted
+posting is now in the top 5 (recall 1.000). Semantic-only rises from 0.908 to 0.935, so the real model
+adds meaning the lexical fallback couldn't. The full score still beats every single signal, and every
+persona's first match is a grade-3 posting.
+
+**Decision:** keep the spec's default weights. Equal weights score 0.001 higher (one tie-level swap),
+and tuning loses on held-out personas in both runs.
+
+**Weak spot found:** for the data-analyst persona, *Business Development Associate* (grade 0) ranks
+second. Only one posting in the sample set is relevant to that persona, and the BD role scores well on
+experience (entry level), location and job type, which pushes it up even with little skill overlap.
+That's the scorer working as designed on a thin pool, but it suggests the target-role signal could
+weigh more when it clearly doesn't match. Revisit with more labelled postings rather than tuning to
+one case.
+
+**Not measured:** the similarity → 0–100 bounds (`MATCH_SEMANTIC_FLOOR=0.10`, `CEIL=0.60`) weren't
+calibrated from this run, which reports rankings, not raw similarities. The live check measured 0.48 for
+a related pair and 0.05 for an unrelated one, which sits inside those bounds.
 
 ## Still to come
 
