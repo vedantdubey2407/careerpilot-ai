@@ -156,7 +156,20 @@ fixed as rules, not per-sentence patches. After: **exact 0.958, precision 1.000,
 unseen phrasings route correctly in 9 cases; the miss ("Show me jobs similar to my saved ones") goes to
 Application only. The model router is the primary path; the fallback runs only when the model fails.
 
-**Model router:** not run yet (needs an LLM key). Command: `python -m app.evaluation.routing --model`.
+**Model router, 2026-12-05/06** (owner's machine, Docker, OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free`,
+`--delay 4`; commit `620493b`):
+
+| Router | Exact set | Precision | Recall | Over-routed | Under-routed |
+|---|---|---|---|---|---|
+| keyword fallback | 0.958 | 1.000 | 0.962 | 0.000 | 0.042 |
+| model (Nemotron 3 Ultra, free) | 0.917 | 0.929 | **1.000** | 0.083 | **0.000** |
+
+The model never left out a needed specialist. Both misses added one: Matching for "What skills am I missing
+for my top matches?" and Resume for "What should I learn first to get backend roles?". Both are defensible
+readings (the first mentions matches; the second can use the resume), and an extra specialist costs latency,
+not correctness. The keyword router's higher exact score is in-sample (its rules were refined on this set),
+so the two aren't directly comparable. Latency per routing call: median about 5 s, range 2.5–28 s (the
+slowest produced 1,286 output tokens, likely reasoning); about 540 input tokens per call.
 
 ## RAG retrieval and faithfulness
 
