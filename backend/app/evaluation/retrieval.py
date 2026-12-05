@@ -29,7 +29,9 @@ async def evaluate(dataset: Path, k: int) -> str:
     data = json.loads(await asyncio.to_thread(dataset.read_text))
     rows: dict[str, dict[str, list[float]]] = {}
     async with get_sessionmaker()() as db:
-        ext = {j.id: j.external_id for j in (await db.execute(select(Job))).scalars().all()}
+        all_jobs = (await db.execute(select(Job))).scalars().all()
+        ext = {j.id: j.external_id for j in all_jobs}
+        unlabelled = sum(1 for j in all_jobs if not j.is_demo)
         for mode in ("keyword", "semantic", "hybrid"):
             m: dict[str, list[float]] = {"P@k": [], "R@k": [], "MRR": [], "NDCG@k": []}
             for q in data["queries"]:
@@ -43,7 +45,14 @@ async def evaluate(dataset: Path, k: int) -> str:
                 m["NDCG@k"].append(ndcg_at_k(ranked, rel, k))
             rows[mode] = m
     emb = get_embedder()
-    out = [
+    out = []
+    if unlabelled:
+        out += [
+            f"WARNING: {unlabelled} non-sample postings are in the database. The labels only cover the sample",
+            "postings, so these results understate quality. Run on a database with only the sample data.",
+            "",
+        ]
+    out += [
         f"Dataset: `{dataset.name}` ({len(data['queries'])} queries), k={k}, embedding model: `{emb.model_id}`"
         + ("" if emb.semantic else " (lexical fallback, not semantic)"),
         "",
