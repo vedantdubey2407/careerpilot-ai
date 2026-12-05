@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Still pending: Phase 5 live ingest and the real-model job-search eval. Next: Phase 7 (agents and RAG).**
+Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Real-model job search evaluated (hybrid NDCG@5 0.942). Still pending: Phase 5 live ingest. Next: Phase 7 (agents and RAG).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -174,8 +174,7 @@ download attempt logs `WinError 1314`, then fastembed falls back and succeeds. D
 ### Still pending (needs a networked machine with the database: `docker compose up`)
 1. **Ingest:** `REMOTIVE_ENABLED=true ARBEITNOW_ENABLED=true EMBEDDING_PROVIDER=fastembed python -m app.cli ingest`
    (boards from `.env.example`). Record counts, failures and timing.
-2. **Real-model evaluation:** `python -m app.evaluation.retrieval` with fastembed. Record Run 2 in
-   docs/EVALUATION.md and tune `SEARCH_MIN_SIMILARITY` from the relevant vs non-relevant distribution.
+2. ~~Real-model evaluation~~ Done 2026-12-05: semantic NDCG@5 0.953, hybrid 0.942 (recall 0.981). See docs/EVALUATION.md.
 3. **Search spot-check on live jobs:** the spec example query plus 4 more; note quality issues honestly.
 4. **Adzuna (India):** the same checks once a key is available.
 

@@ -33,10 +33,24 @@ word overlap, not meaning. Precision@5 is low because most queries have only one
 postings among 14. This run shows the harness and fusion work end to end; it is **not** evidence of
 semantic quality.
 
-**Run 2: real embedding model (`fastembed:sentence-transformers/all-MiniLM-L6-v2`).** Not run yet.
-The build environment couldn't download the model. See DEVELOPMENT_STATUS.md, "Live verification".
-Record the table here with the date and commit, and tune `SEARCH_MIN_SIMILARITY` from the
-similarity distribution of relevant vs non-relevant hits.
+**Run 2: real embedding model (`fastembed:sentence-transformers/all-MiniLM-L6-v2`).** 2026-12-05,
+commit `6cb2bdf`, run by the project owner in Docker Compose on a database holding only the sample
+postings. Weights semantic 0.6 / keyword 0.4, RRF k=60, `SEARCH_MIN_SIMILARITY=0.25`.
+
+| Mode | Precision@5 | Recall@5 | MRR | NDCG@5 |
+|---|---|---|---|---|
+| keyword | 0.277 | 0.846 | 0.827 | 0.807 |
+| semantic | 0.338 | 0.962 | 0.962 | **0.953** |
+| hybrid | 0.338 | **0.981** | 0.962 | 0.942 |
+
+What it shows: real embeddings lift the semantic leg from 0.853 to 0.953 NDCG@5 and hybrid from 0.870 to
+0.942, with hybrid finding 98% of relevant postings in its top 5. With a real model, semantic alone now
+ranks slightly better than hybrid (0.953 vs 0.942): in some queries the keyword leg pulls a weaker
+literal match into the top 5. Hybrid is kept as the default because it has the best recall and still
+handles exact terms (company names, rare skills) that embeddings can miss, but this is the first
+candidate for tuning: try `SEARCH_SEMANTIC_WEIGHT=0.7`–`0.8` once there are more labelled queries.
+Thirteen queries over 14 postings is too small to tune on. `SEARCH_MIN_SIMILARITY` wasn't recalibrated
+in this run (it reports rankings, not the similarity distribution).
 
 ## Resume parsing
 
