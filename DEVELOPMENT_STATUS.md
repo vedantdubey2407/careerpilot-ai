@@ -329,11 +329,11 @@ over-routed 0.083 (two requests got one extra, defensible specialist); median 5 
 **Real-model RAG and faithfulness (2026-12-06, MiniLM + Nemotron 3 Ultra):** hit@4 0.917, MRR 0.861,
 abstained on 2 of 3 unanswerable; citation validity 1.000, no unsupported numbers. Two internship
 questions retrieved a saved posting before the resume; fixed with contextual chunk headers (chunker v2,
-lexical MRR 0.854 → 0.917). The real-model re-run with v2 is pending. The embedding model is now kept
+lexical MRR 0.854 → 0.917; real-model re-run: hit@4 1.000, MRR 0.903, cited-sentence support 0.750). The embedding model is now kept
 in a Docker volume (`models`), so rebuilds don't download it again.
 
-**Not verified yet:** real-model RAG with chunker v2, real tool-calling behaviour end to end in the
-Assistant, latency and cost per answer. Set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, `LLM_MODEL` (a
+**Not verified yet:** real tool-calling behaviour end to end in the Assistant (a live conversation),
+latency and cost per answer. Set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, `LLM_MODEL` (a
 tool-calling model) and run both, then record the results here and in docs/EVALUATION.md.
 
 **Not built in Phase 7:** uploading other career documents for RAG, shared learning/interview knowledge

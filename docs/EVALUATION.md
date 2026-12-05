@@ -217,8 +217,23 @@ Experience: work experience, jobs, internships"), and posting chunks with "Saved
 headers avoid filler words: a first version using "my"/"I" matched almost any question and stopped
 abstention entirely in lexical mode. Existing indexes rebuild automatically (chunker version in metadata).
 
-Lexical re-run with v2: hit@4 1.000, **MRR 0.917** (was 0.854), abstained 1/3 (unchanged). **Real-model
-re-run with v2: pending** (`python -m app.evaluation.rag --answers --delay 4`).
+Lexical re-run with v2: hit@4 1.000, **MRR 0.917** (was 0.854), abstained 1/3 (unchanged).
+
+**Run 3: real model with chunker v2, 2026-12-06** (owner's machine, commit `082255a`):
+
+| | v1 (Run 2) | v2 (Run 3) |
+|---|---|---|
+| hit@4 | 0.917 | **1.000** |
+| MRR | 0.861 | **0.903** |
+| Abstained on unanswerable | 2/3 | 2/3 |
+| Citation validity | 1.000 | 1.000 |
+| Cited-sentence support | 0.708 | **0.750** |
+| Unsupported numbers per answer | 0.00 | 0.00 |
+
+Both internship questions now reach the resume within the top 3 (ranks 3 and 2); the saved internship posting
+still ranks first for them, which is defensible since it is about an internship, and the answer step sees
+both. "What salary does Google offer new graduates?" still retrieves loosely related chunks; the answer
+prompt's rule to say when sources don't answer covers that case.
 
 ## Still to come
 
