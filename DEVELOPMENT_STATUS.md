@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-04. Current phase: **Phase 6 (recommendations) done and verified offline. Phase 5 live ingest and real-model evals still pending. Next: Phase 7 (agents and RAG).**
+Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Still pending: Phase 5 live ingest and the real-model job-search eval. Next: Phase 7 (agents and RAG).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
