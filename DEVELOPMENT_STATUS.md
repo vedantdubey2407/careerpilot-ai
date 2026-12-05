@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-05. Current phase: **Phase 6 (recommendations) done; real-model ranking evaluated (NDCG@5 0.981). Real-model job search evaluated (hybrid NDCG@5 0.942). Live ingest done (4,404 postings). Next: Phase 7 (agents and RAG).**
+Last updated: 2026-12-05. Current phase: **Phase 7 (agents, RAG, memory, streaming) done and verified with a scripted model; real-LLM evaluation pending. Next: Phase 8 (skill gaps, roadmaps, market insights).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -15,8 +15,8 @@ as done unless it was run.
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
 | 6 | Recommendation engine, explanations, feedback | ✅ Done (real-model eval done; live-postings check pending) |
-| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ⏳ Next |
-| 8 | Skill gaps, roadmaps, market insights | ⬜ |
+| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (verified with a scripted model; real-LLM evals pending) |
+| 8 | Skill gaps, roadmaps, market insights | ⏳ Next |
 | 9 | Interviews, application tracker, document generation | ⬜ |
 | 10 | Analytics, observability, advanced features | ⬜ |
 | 11 | QA: Playwright E2E, full CI | ⬜ |
@@ -55,10 +55,10 @@ environment). The CI workflow runs the backend suite against `pgvector/pgvector:
 
 | Integration | Status |
 |---|---|
-| LLM provider | Not configured. Abstraction lands in Phase 4; `/ready` reports `llm.configured=false`. |
-| Embeddings | Config only. Implementation in Phase 5. |
-| Job providers | Config only. Each provider's terms/rate limits to be verified before implementation in Phase 5. |
-| Object storage | Config only. Local + S3-compatible adapters in Phase 4. |
+| LLM provider | Implemented (OpenRouter / any OpenAI-compatible endpoint, fallback model, structured output, tool calling). Not run against a real model yet: needs a key. Optional for everything except the assistant. |
+| Embeddings | fastembed MiniLM verified live (2026-12-04/05); lexical fallback for offline use. |
+| Job providers | Remotive, Arbeitnow, Greenhouse, Lever verified live; live ingest of 4,404 postings (2026-12-05). Adzuna untested (no key). |
+| Object storage | Local and S3-compatible adapters (Phase 4). |
 
 ## Phase 3 — verified
 
@@ -287,15 +287,58 @@ in docs/EVALUATION.md.
 roles and lead roles ranking too high; fixed in `match-v2` (see "Live ingest" above). Still to do:
 regenerate on the live data and confirm the new top 15.
 
-## Next steps (Phase 7: agents and RAG)
+## Phase 7 — verified (scripted model)
 
-1. Document chunking and embeddings for resumes, saved jobs and career documents (`document_chunks`),
-   with hybrid retrieval and source references.
-2. LangGraph orchestrator with tool-calling agents (profile, job search, matching, skill gaps) using the
-   existing services as tools; Postgres checkpointer.
-3. Streaming assistant endpoint and Assistant page; answers cite sources and say when context is missing.
-4. Consent-gated persistent memory with a review/delete page.
-5. Evaluation: retrieval relevance, answer faithfulness, tool-selection accuracy.
+Built and tested against PostgreSQL 16 + pgvector and Redis. The model's replies are scripted in tests
+(`tests/fakes/openai_fake.py`) and in browser tests (`tests/fakes/fake_llm_server.py`, TEST-ONLY); the
+graph, tools, checkpointer, retrieval, memory and API are real. Design: docs/AI_ARCHITECTURE.md,
+"Agents, RAG and memory".
+
+- **Orchestrator:** LangGraph `StateGraph` (route → run_agent loop → synthesize → remember) with typed
+  state, conditional edges, Postgres checkpointing per conversation thread, retry policies on model
+  nodes, per-specialist timeouts, failure recovery, and a keyword fallback router.
+- **Seven specialists**, each its own `StateGraph` with a `ToolNode` (15 tools over the existing
+  services). Only the planned specialists run. `save_job` pauses for approval with `interrupt()` and
+  resumes with `Command(resume=...)`.
+- **RAG:** the user's resume (by section, contact details excluded) and liked postings, lazily indexed;
+  hybrid retrieval (pgvector + Postgres full text, RRF, similarity floor); answers cite [S#] and invalid
+  citations are removed.
+- **Memory:** consent-gated extraction with allowed keys, verbatim evidence, confidence floor,
+  supersession history, user edits that extraction can't silently overwrite, delete one/all. Remembered
+  job preferences are used in matching.
+- **Streaming API:** `POST /career/chat` (SSE), approvals, conversation list/detail/delete; 503 without an
+  AI provider; one run per conversation (Redis lock); agent traces per step.
+- **Frontend:** Assistant page (live work log of specialists and tools, streamed markdown answer,
+  citation chips that open their source, result cards, approval card, memory notice, next steps,
+  conversation list with a mobile picker) and Memory page (consent, provenance, edit, delete, history).
+- **Bugs found while building:** a "Bangalore" preference didn't match "Bengaluru" postings (synonyms
+  were only looked up by their main name; fixed in the matcher); the first chat on a fresh database
+  deadlocked because the checkpointer's `CREATE INDEX CONCURRENTLY` waited on the request's own open
+  transaction (fixed: checkpointer set up at startup, request session closed before streaming).
+- **Evaluation:** routing (keyword fallback exact-set 0.958, in-sample), RAG retrieval with the lexical
+  embedder (hit@4 1.000, MRR 0.854, abstained on 1 of 3 unanswerable), heuristic faithfulness metric.
+  Details and caveats in docs/EVALUATION.md.
+- **Tests:** backend **221 passed** (new: 21 assistant end-to-end and routing, 7 RAG, 5 memory, 3 eval
+  regressions, plus scorer synonym and remote-region cases). Playwright **19 passed** (new: multi-agent
+  answer with steps, cards and citations; memory consent to Memory page and forget; approval before
+  saving). ruff, mypy, tsc, eslint, prettier, `next build`, `alembic check` clean.
+
+**Not verified yet (needs an LLM key):** routing and answer quality with a real model
+(`python -m app.evaluation.routing --model`, `python -m app.evaluation.rag --answers`), real tool-calling
+behaviour, latency and cost. Set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, `LLM_MODEL` (a
+tool-calling model) and run both, then record the results here and in docs/EVALUATION.md.
+
+**Not built in Phase 7:** uploading other career documents for RAG, shared learning/interview knowledge
+bases, an LLM judge for faithfulness.
+
+## Next steps (Phase 8: career intelligence)
+
+1. Skill gap analysis per target role and per job: required competencies, evidence from the resume,
+   missing vs "not mentioned", ranked by importance and demand across postings (where data is sufficient).
+2. Learning roadmaps: objectives, topics, practical projects, estimated effort, milestones; user-editable,
+   with progress tracking (`roadmaps`, `roadmap_milestones` tables exist). No job-readiness percentages.
+3. Market insights from ingested postings: most requested skills per role/location, with sample sizes.
+4. Skill Gaps and Roadmap pages; assistant tools for both.
 
 ## How to run what exists
 

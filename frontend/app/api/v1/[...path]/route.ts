@@ -42,7 +42,7 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       body: hasBody ? await req.arrayBuffer() : undefined,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(300_000), // assistant answers stream for up to a few minutes
     });
   } catch {
     return Response.json(

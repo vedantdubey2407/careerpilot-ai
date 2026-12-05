@@ -140,3 +140,57 @@ export async function downloadFile(path: string, fallbackName: string, retried =
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/**
+ * POST and read a Server-Sent Events response, calling `onEvent` for each `data:` JSON payload.
+ * Auth and the one-shot refresh work as in `api()`. Non-2xx responses throw ApiError before any event.
+ */
+export async function streamEvents<E>(
+  path: string,
+  body: unknown,
+  onEvent: (event: E) => void,
+  signal?: AbortSignal,
+  retried = false,
+): Promise<void> {
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "text/event-stream" };
+  if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      credentials: "include",
+      signal,
+    });
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new ApiError(0, "network_error", "Can't reach CareerPilot. Check your connection and try again.");
+  }
+  if (res.status === 401 && !retried && (await refreshSession()))
+    return streamEvents(path, body, onEvent, signal, true);
+  if (!res.ok || !res.body) throw await parseError(res);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut: number;
+    while ((cut = buffer.indexOf("\n\n")) !== -1) {
+      const block = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      for (const line of block.split("\n")) {
+        if (line.startsWith("data: ")) {
+          try {
+            onEvent(JSON.parse(line.slice(6)) as E);
+          } catch {
+            /* ignore a malformed event rather than abort the answer */
+          }
+        }
+      }
+    }
+  }
+}

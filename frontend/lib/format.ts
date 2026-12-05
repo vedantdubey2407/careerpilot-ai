@@ -30,3 +30,8 @@ export function formatSalary(s: Salary | null): string | null {
     s.period === "month" ? " a month" : s.period === "hour" ? " an hour" : s.period === "year" ? " a year" : "";
   return `${range}${per}`;
 }
+
+/** "5 Dec 2026" */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}

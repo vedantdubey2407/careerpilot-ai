@@ -38,6 +38,7 @@ from app.repositories.resume_repository import CandidateRepository
 from app.services.embedding_service import EmbeddingUnavailableError, get_embedder
 from app.services.matching.features import candidate_embedding_text, candidate_features, job_features
 from app.services.matching.scorer import SCORING_VERSION, FeedbackSignal, MatchResult, match
+from app.services.memory.service import MemoryService
 from app.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -141,7 +142,11 @@ class RecommendationService:
                 status_code=409,
             )
         notes: list[str] = []
-        feats, exp = candidate_features(prefs, profile, skills)
+        remembered = await MemoryService(self.db).job_preferences(user_id)
+        feats, exp = candidate_features(prefs, profile, skills, remembered=remembered)
+        if remembered:
+            used = "; ".join(f"{k.replace('_', ' ')}: {', '.join(v)}" for k, v in remembered.items())
+            notes.append(f"Also using remembered preferences ({used}). Manage them on the Memory page.")
         if profile is not None and exp is not None:
             profile.total_experience_months = exp.total_months if exp.dated_roles else None
             notes.extend(exp.notes)

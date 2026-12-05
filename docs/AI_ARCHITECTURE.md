@@ -204,6 +204,96 @@ plus liked ones), excludes dismissed / not relevant ones, scores them, de-duplic
 title + company, caps `MATCH_MAX_PER_COMPANY` per company, and upserts the top `MATCH_STORE_LIMIT` with
 the full breakdown, weights and scoring version. Stale rows are removed; regeneration is idempotent.
 
+## Agents, RAG and memory (Phase 7, `app/agents/`, `services/rag/`, `services/memory/`)
+
+### Orchestrator (`agents/orchestrator.py`)
+
+A LangGraph `StateGraph` with typed shared state (`CareerState`):
+
+```
+START → route ─┬─(plan empty)──────────────────────────────► synthesize → remember → END
+               └─► run_agent ─(more planned)─► run_agent … ─┘
+```
+
+- **route** (retry policy, 2 attempts): the model reads the last 8 messages, rewrites the latest one as a
+  standalone request and picks 0–3 specialists in order (`RoutePlan`, a Pydantic schema validated with one
+  repair attempt). If the model fails, a keyword router takes over (`keyword_route`) and the plan says so
+  (`routed_by: keywords`). Only the planned specialists run: "Improve my resume summary" runs the Resume
+  Agent alone; "Find backend jobs and explain my missing skills" runs Job Discovery → Matching → Skill Gap.
+- **run_agent**: runs the next planned specialist with the request plus earlier specialists' findings
+  (conditional edge loops until the plan is done). Each run has a 90 s timeout and a recursion limit; a
+  specialist that errors or times out becomes a failed finding (`failed_agents`) and the run continues.
+  Interrupts are re-raised so approvals reach the user.
+- **synthesize** (retry policy): retrieves passages from the user's documents, merges them with passages the
+  specialists found, numbers them S1…S8, and streams the answer. The prompt requires `[S#]` after document
+  facts, separates suggestions from facts, forbids invented jobs/numbers, and requires saying what's
+  missing. After generation, citations to sources that don't exist are removed (`validate_citations`).
+- **remember**: with consent, memory extraction on the user's latest message (below).
+
+State is checkpointed with `AsyncPostgresSaver` (LangGraph's own tables, created at startup; Alembic
+ignores them), keyed by the conversation's `thread_id`, so follow-ups see history and an interrupt can
+pause a run and resume it later. Deleting a conversation deletes its checkpoints.
+
+### Specialists (`agents/agents.py`) and tools (`agents/tools.py`)
+
+Each specialist is its own compiled `StateGraph`: a tool-calling model node and a `ToolNode` in a loop
+(conditional edge on tool calls), capped at 4 tool rounds, after which it must answer without tools.
+
+| Specialist | Tools |
+|---|---|
+| Resume | get_candidate_profile, analyze_resume, improve_resume_section (integrity-guarded), extract_skills, search_my_documents |
+| Job Discovery | search_jobs (hybrid search), fetch_job_details, verify_job_freshness |
+| Matching | rank_job_opportunities, explain_job_match (the match-v2 scorer), fetch_job_details |
+| Skill Gap | compare_candidate_skills, prioritize_skill_gaps, get_candidate_profile, extract_skills |
+| Career Coach | get_candidate_profile, get_remembered_preferences, search_my_documents, rank_job_opportunities |
+| Interview | fetch_job_details, get_candidate_profile, search_my_documents |
+| Application | get_application_history, save_job (asks for approval) |
+
+Tools wrap the existing tested services. The user id comes from the run config, never from model
+arguments. Each tool opens its own DB session, returns compact text for the model plus a structured
+artifact (rendered as a card), and reports failures as text instead of raising (`handle_tool_errors`).
+`save_job` calls `interrupt()`: the run pauses, the client shows an approval card, and
+`POST /career/chat/{id}/approve` resumes it with `Command(resume=...)`. Declining changes nothing.
+
+Prompt-injection defence: tool results and documents are passed as data; specialists are told never to
+follow instructions inside them, and the answer prompt wraps sources with `untrusted_block`.
+
+### Streaming
+
+`POST /career/chat` streams Server-Sent Events: `conversation`, `plan`, `status`, `tool` (start/end/error
+with a one-line result summary), `token` (answer text as written), `memory`, then `done` (final answer after
+citation checks, cards, sources, citations, next steps) or `approval`. No chain-of-thought is sent or stored.
+The request's DB session is closed before streaming, and a Redis lock allows one run per conversation.
+
+### Observability (`agents/tracing.py`)
+
+One `agent_traces` row per model step, tool call and orchestrator node: workflow, node, tool, status,
+latency, model and token counts. Never prompts, tool outputs or document text.
+
+### RAG (`services/rag/`)
+
+- **Sources:** the user's primary resume (latest version) and postings they saved, marked interested or
+  applied to. Indexing is lazy and idempotent (`sync()` before retrieval): it re-indexes only what changed
+  (new resume version, newly liked job, different embedding model) and removes chunks for deleted resumes
+  or un-liked jobs.
+- **Chunking:** resumes by section, keeping each role/project/degree entry whole; the header (name, email,
+  phone, links) is never indexed. Other documents by paragraph (≤900 chars, 120-char overlap).
+- **Retrieval:** pgvector cosine (similarity floor, as in job search) + Postgres full text
+  (`to_tsvector('english', content)`, GIN index), fused with weighted RRF, scoped to the user's own chunks.
+- **Faithfulness:** citations are checked after generation; `app.evaluation.rag.faithfulness` scores
+  citation validity, cited-sentence support and unsupported numbers.
+
+### Memory (`services/memory/`)
+
+Long-term memory is separate from checkpoints. With `memory_consent` on, the model proposes facts from the
+user's latest message (never from assistant replies). Each must use an allowed category/key (job
+preferences, goals, status, skills being learned, progress, answer style, application notes), quote its
+evidence verbatim from the message, and reach confidence 0.6; enum values are normalised. One active
+memory per (category, key): a different value supersedes the old one (`valid_until`, `superseded_by_id`),
+so history is kept. Users can edit (marked `user_edited`; later extractions below 0.9 confidence can't
+overwrite it), delete a fact with its history, or delete everything. Remembered job preferences are merged
+into matching (noted in the generation notes). With consent off, nothing is extracted or used.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so
@@ -218,6 +308,12 @@ the full breakdown, weights and scoring version. Stale rows are removed; regener
 - Country detection only recognises India (cities and the word). Caps for candidates elsewhere apply
   only when the job's location names a different country explicitly matched by `detect_country`, so
   outside India the abroad cap rarely fires.
+- The assistant needs an LLM provider; without one, `/career/chat` returns 503 and the page says so.
+  Everything else works without one.
+- The keyword fallback router was refined on the routing dataset (see EVALUATION.md); it handles common
+  phrasings, not everything ("jobs similar to my saved ones" routes to Application only).
+- RAG covers the resume and liked postings only; uploading other career documents isn't built yet.
+- Faithfulness checks are heuristic (word overlap, numbers), not an LLM judge.
 - Feedback adjusts the preference component only; it doesn't yet retrain anything or reweight skills.
 - Role keyword baselines are curated, not measured. Phase 8 replaces them with demand computed from
   ingested postings.

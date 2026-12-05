@@ -64,13 +64,16 @@ async def app():
             await db.execute(
                 text(
                     "SELECT string_agg(quote_ident(tablename), ',') FROM pg_tables "
-                    "WHERE schemaname='public' AND tablename <> 'alembic_version'"
+                    "WHERE schemaname='public' AND tablename NOT IN ('alembic_version', 'checkpoint_migrations')"
                 )
             )
         ).scalar()
         await db.execute(text(f"TRUNCATE {tables} CASCADE"))
         await db.commit()
     await get_redis().flushdb()
+    from app.agents.runtime import close_graph
+
+    await close_graph()
     await dispose_engine()
     await close_redis()
 

@@ -142,7 +142,47 @@ one case.
 calibrated from this run, which reports rankings, not raw similarities. The live check measured 0.48 for
 a related pair and 0.05 for an unrelated one, which sits inside those bounds.
 
+## Agent routing
+
+`python -m app.evaluation.routing [--model]`. Dataset `agent_routing.json`: 24 requests labelled with the
+specialists that should handle them (single-agent, multi-agent, and no-agent greetings). Metrics: exact-set
+accuracy, micro precision/recall over agents, over-routing (an unneeded agent) and under-routing.
+
+**Keyword fallback router, 2026-12-05.** First run: exact 0.667, precision 0.727, recall 0.923, over-routed
+0.292. The misses showed three general faults (the career coach added on "should I" next to a clear
+specialist; job search triggered by the word "job" without a search verb; "saved" not matching), which were
+fixed as rules, not per-sentence patches. After: **exact 0.958, precision 1.000, recall 0.962, over-routed
+0.000, under-routed 0.042.** Because the dataset informed the rules this is in-sample and optimistic. Ten
+unseen phrasings route correctly in 9 cases; the miss ("Show me jobs similar to my saved ones") goes to
+Application only. The model router is the primary path; the fallback runs only when the model fails.
+
+**Model router:** not run yet (needs an LLM key). Command: `python -m app.evaluation.routing --model`.
+
+## RAG retrieval and faithfulness
+
+`python -m app.evaluation.rag [--k 4] [--answers]` (needs the database). Dataset `rag_relevance.json`: the
+fictional test resume and two sample postings; 12 answerable questions labelled with the chunk that
+answers them (resume section or posting) and 3 unanswerable ones (nothing should be retrieved).
+
+**Run 1: lexical embedder (`hashing:v1`), 2026-12-05.**
+
+| hit@4 | MRR | abstained on unanswerable |
+|---|---|---|
+| 1.000 | 0.854 | 1/3 |
+
+Every answerable question finds its passage in the top 4; three rank it second to fourth (e.g. "Where did I
+do my backend internship?" ranks Summary above Experience, since "internship" doesn't stem to "intern").
+On unanswerable questions, word overlap still retrieves loosely related chunks for 2 of 3 ("Do I have a
+driving licence?"), which is why the answer prompt also requires saying when the sources don't answer
+the question. CI fails if hit@4 drops below 0.9 or MRR below 0.8.
+
+**Faithfulness** (`--answers`, needs an LLM): each answerable question is answered with the production answer
+prompt and scored for citation validity, cited-sentence support (≥40% of a cited sentence's content words
+appear in the cited passage) and numbers that appear in no source. Not run yet (needs a key); the metric
+itself is unit-tested. Every live answer also has invalid citations removed before it's shown.
+
+**Run 2 (fastembed MiniLM) and faithfulness:** pending; run on a machine with the model and an LLM key.
+
 ## Still to come
 
-RAG faithfulness and context relevance (Phase 7), agent tool
-selection and completion rates (Phase 7), latency and token usage (Phase 10).
+Latency, token usage and completion rates from `agent_traces` (Phase 10).

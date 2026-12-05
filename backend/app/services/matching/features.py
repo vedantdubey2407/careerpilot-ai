@@ -35,7 +35,18 @@ def candidate_features(
     profile: CandidateProfile | None,
     skills: list[CandidateSkill],
     today: date | None = None,
+    remembered: dict[str, list[str]] | None = None,
 ) -> tuple[CandidateFeatures, ExperienceSummary | None]:
+    """`remembered`: job preferences from long-term memory (consented); merged with profile preferences."""
+    rem = remembered or {}
+
+    def merged(base: list[str], key: str) -> list[str]:
+        out = list(base)
+        for v in rem.get(key, []):
+            if v.lower() not in {o.lower() for o in out}:
+                out.append(v)
+        return out
+
     today = today or date.today()
     exp = summarize_experience(profile.experience, today) if profile else None
     years = exp.effective_years if exp and exp.dated_roles else (0.0 if profile and not profile.experience else None)
@@ -65,10 +76,10 @@ def candidate_features(
         degrees=degrees,
         location=location,
         country=detect_country(location) if location else None,
-        preferred_locations=list(prefs.preferred_locations) if prefs else [],
-        work_modes=list(prefs.work_modes) if prefs else [],
-        employment_types=list(prefs.employment_types) if prefs else [],
-        target_roles=list(prefs.target_roles) if prefs else [],
+        preferred_locations=merged(list(prefs.preferred_locations) if prefs else [], "preferred_locations"),
+        work_modes=merged(list(prefs.work_modes) if prefs else [], "work_modes"),
+        employment_types=merged(list(prefs.employment_types) if prefs else [], "employment_types"),
+        target_roles=merged(list(prefs.target_roles) if prefs else [], "target_roles"),
     )
     return feats, exp
 

@@ -56,6 +56,14 @@ jobs:
       # Offline E2E: the labelled sample dataset and the lexical embedder (no model download).
       DEMO_JOBS_ENABLED: "true"
       EMBEDDING_PROVIDER: hashing
+      AI_RATE_LIMIT_PER_MINUTE: "500"
+      # The assistant talks to a TEST-ONLY scripted model (backend/tests/fakes/fake_llm_server.py);
+      # tools, scores, citations, approvals and memory are the real backend.
+      LLM_PROVIDER: openai_compatible
+      LLM_API_KEY: ci-fake-key
+      LLM_MODEL: fake-model
+      LLM_BASE_URL: http://127.0.0.1:9100/v1
+      LLM_MAX_RETRIES: "0"
       BACKEND_INTERNAL_URL: http://localhost:8000
       NEXT_TELEMETRY_DISABLED: 1
     steps:
@@ -71,6 +79,7 @@ jobs:
           pip install -r requirements.txt
           alembic upgrade head
           python -m app.cli ingest --force
+          nohup python -m tests.fakes.fake_llm_server --port 9100 > /tmp/fake_llm.log 2>&1 &
           nohup uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS localhost:8000/ready; then echo; echo "backend ready"; exit 0; fi

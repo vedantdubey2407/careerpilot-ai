@@ -56,7 +56,8 @@ Without Docker, see "How to run" in DEVELOPMENT_STATUS.md.
 ## Configuration
 
 Everything goes through environment variables; see [.env.example](.env.example). No model name,
-provider or key is hardcoded. If an integration isn't configured, the app says so. It never fakes
+provider or key is hardcoded. For the assistant, set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY` and
+`LLM_MODEL` (a model that supports tool calling), or any OpenAI-compatible endpoint via `LLM_BASE_URL`. If an integration isn't configured, the app says so. It never fakes
 results: `/ready` reports configuration status for each integration.
 
 ## What works today
@@ -68,11 +69,18 @@ results: `/ready` reports configuration status for each integration.
 - **Job discovery:** connectors for Remotive, Arbeitnow, Greenhouse, Lever and Adzuna (each provider's
   terms honoured), idempotent ingestion with de-duplication and expiry, and natural-language search
   combining keyword and semantic retrieval with an explanation per result. Provider APIs and the
-  embedding model have been checked live; a full live ingest is still pending (see DEVELOPMENT_STATUS.md).
+  embedding model have been checked live, and a live ingest of 4,404 postings has been run.
 - **Matches:** jobs ranked by a deterministic, configurable five-part score (skills, experience,
   semantic fit, location, preferences). Every score opens into its full calculation down to each skill,
   and saved / applied / dismissed feedback changes later rankings. Evaluated with NDCG@k on labelled
   personas (docs/EVALUATION.md).
+- **Assistant:** a LangGraph orchestrator routes each question to only the specialists it needs (resume,
+  job discovery, matching, skill gaps, career coach, interviews, applications), each with real tools over
+  your data. Answers stream live with each step shown, cite your resume and saved postings as [S1]…, and
+  say when something isn't there. Saving a job asks for approval first. Needs an LLM key (OpenRouter or
+  any OpenAI-compatible endpoint).
+- **Memory:** with your consent, stated preferences ("remote backend roles or Bangalore") are remembered
+  with the words they came from, used in matches, and can be edited or deleted on the Memory page.
 
 See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for the full, verified list.
 

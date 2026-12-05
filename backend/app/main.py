@@ -5,10 +5,13 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agents.runtime import close_graph, get_graph
 from app.api.auth.routes import router as auth_router
+from app.api.career.routes import router as career_router
 from app.api.health.routes import router as health_router
 from app.api.health.routes import system_router
 from app.api.jobs.routes import router as jobs_router
+from app.api.memory.routes import router as memory_router
 from app.api.profile.routes import router as profile_router
 from app.api.recommendations.routes import router as recommendations_router
 from app.api.resume.routes import router as resume_router
@@ -27,7 +30,12 @@ async def lifespan(_: FastAPI):
     s = get_settings()
     s.assert_production_safe()
     get_logger("startup").info("starting", environment=s.ENVIRONMENT, llm_configured=s.llm_configured)
+    if s.llm_configured:
+        # Create the checkpointer tables before serving: its migrations use CREATE INDEX CONCURRENTLY,
+        # which must not run while request transactions are open.
+        await get_graph()
     yield
+    await close_graph()
     await dispose_engine()
     await close_redis()
     await close_task_pool()
@@ -60,6 +68,8 @@ def create_app() -> FastAPI:
     app.include_router(profile_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(resume_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(jobs_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    app.include_router(career_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    app.include_router(memory_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(recommendations_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(system_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     return app

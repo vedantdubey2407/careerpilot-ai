@@ -36,6 +36,15 @@ erDiagram
   users ||--o{ agent_traces : ""
 ```
 
+## Migration 0003 (Phase 7)
+
+- `ix_document_chunks_fts`: GIN index on `to_tsvector('english', content)` for the keyword leg of RAG.
+- `ix_document_chunks_user_source` and `ix_agent_memories_user_cat_key` for re-indexing and memory
+  conflict resolution.
+- LangGraph's checkpoint tables (`checkpoints`, `checkpoint_blobs`, `checkpoint_writes`,
+  `checkpoint_migrations`) are created by `AsyncPostgresSaver.setup()` at startup and excluded from Alembic
+  autogenerate (`alembic/env.py`).
+
 ## Notable design choices
 
 | Table | Notes |

@@ -1,0 +1,115 @@
+"""TEST-ONLY OpenAI-compatible server for browser end-to-end tests (CI). Never deploy it.
+
+    python -m tests.fakes.fake_llm_server --port 9100
+
+Behaves like a tiny deterministic model: routes with the keyword router, has each specialist call one
+real tool (with job ids taken from earlier real tool results), and writes a short answer that cites S1
+when the prompt contains sources. Everything the assistant shows is still produced by the real backend:
+tools, scores, cards, citations checks, approvals, memory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from app.agents.orchestrator import keyword_route
+from tests.fakes.openai_fake import render, system_text
+
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+FIRST_TOOL = {
+    "Resume Agent": lambda task, ids: {"name": "analyze_resume", "args": {}},
+    "Job Discovery Agent": lambda task, ids: {"name": "search_jobs", "args": {"query": task, "limit": 5}},
+    "Matching Agent": lambda task, ids: {"name": "rank_job_opportunities", "args": {"limit": 3}},
+    "Skill Gap Agent": lambda task, ids: (
+        {"name": "compare_candidate_skills", "args": {"job_id": ids[0]}}
+        if ids
+        else {"name": "prioritize_skill_gaps", "args": {}}
+    ),
+    "Career Coach Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
+    "Interview Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
+    "Application Agent": lambda task, ids: (
+        {"name": "save_job", "args": {"job_id": ids[0], "status": "saved"}}
+        if ids and re.search(r"\bsave\b", task, re.I)
+        else {"name": "get_application_history", "args": {}}
+    ),
+}
+
+
+def respond(body: dict) -> dict:
+    sys = system_text(body)
+    msgs = body["messages"]
+    if "You route requests" in sys:
+        convo = msgs[-1]["content"]
+        latest = [ln for ln in convo.splitlines() if ln.startswith("User: ")][-1][6:]
+        agents = [] if latest.strip().lower().rstrip("!.") in {"hi", "hello", "thanks"} else keyword_route(latest)
+        if re.search(r"\bprefer\b", latest, re.I) and not re.search(r"\b(find|search|save)\b", latest, re.I):
+            agents = []
+        return {"content": json.dumps({"query": latest, "agents": agents, "needs_documents": True})}
+    if "You extract durable career facts" in sys:
+        text = msgs[-1]["content"]
+        m = re.search(r"I prefer remote[^.\n]*", text)
+        mem = (
+            [
+                {
+                    "category": "job_preference",
+                    "key": "work_modes",
+                    "value": "Remote",
+                    "items": ["remote"],
+                    "confidence": 0.9,
+                    "evidence": m.group(0),
+                }
+            ]
+            if m
+            else []
+        )
+        return {"content": json.dumps({"memories": mem})}
+    if "You are CareerPilot, a careers assistant" in sys:
+        prompt = msgs[-1]["content"]
+        has_sources = "[S1]" in prompt
+        lines = ["Here's what I found for your request."]
+        if has_sources:
+            lines.append("Your resume shows relevant experience [S1].")
+        lines += ["", "## Suggestions", "- Open the cards below for details."]
+        return {"content": "\n".join(lines)}
+    for label, first in FIRST_TOOL.items():
+        if f"{label}:" in sys:
+            human = next(m["content"] for m in msgs if m["role"] == "user")
+            tool_msgs = [m["content"] or "" for m in msgs if m["role"] == "tool"]
+            if not tool_msgs:
+                return {"tool_calls": [first(human, UUID.findall(human))]}
+            found = UUID.findall("\n".join(tool_msgs))
+            top = f" Top job id: {found[0]}." if found else ""
+            return {"content": f"{label} finished.{top}"}
+    return {"content": "OK."}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:  # noqa: N802
+        body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))))
+        resp = render(body, respond(body))
+        self.send_response(resp.status_code)
+        for k, v in resp.headers.items():
+            if k.lower() not in {"content-length", "transfer-encoding"}:
+                self.send_header(k, v)
+        self.send_header("content-length", str(len(resp.content)))
+        self.end_headers()
+        self.wfile.write(resp.content)
+
+    def log_message(self, *_args) -> None:  # quiet
+        return
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=9100)
+    port = ap.parse_args().port
+    print(f"fake LLM listening on :{port}", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

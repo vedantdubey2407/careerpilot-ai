@@ -80,6 +80,25 @@ Recommendations are per user: another user's recommendation id returns 404.
 `overlap` compares the posting's skills with *your* profile skills. `*_not_in_profile` means "not on
 your resume/profile", not "you lack this skill". It's `null` until you have skills on record.
 
+## Career assistant
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/career/chat` | `{message, conversation_id?}`. Server-Sent Events (`text/event-stream`), one JSON object per `data:` line: `conversation`, `plan {agents, routed_by}`, `status`, `tool {status: start\|end\|error, agent, tool, summary}`, `token {text}`, `memory {items}`, then `done {answer, cards, sources, citations, agents, failed_agents, next_steps, memories_saved}` or `approval {action, summary, job}`; `error {message}` ends a failed run. 503 `llm_not_configured` without an AI provider; 409 `busy` while answering, `approval_pending` while an action awaits approval. AI rate limit |
+| POST | `/career/chat/{conversation_id}/approve` | `{approved: bool}`. Resumes the paused run (same event stream). 409 `no_pending_approval` |
+| GET | `/career/conversations` | Your conversations, newest first |
+| GET | `/career/conversations/{id}` | Messages with their `meta` (cards, sources, citations, agents, pending approval). Never chain-of-thought |
+| DELETE | `/career/conversations/{id}` | Deletes the conversation and its checkpoints; memories stay |
+
+## Memory
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/memory` | `{items, consent, categories}`; `include_history=true` adds superseded values. Each item has `evidence` (the user's words), `source_type` (`chat`/`user_edit`), `valid_from`/`valid_until` |
+| PATCH | `/memory/{id}` | `{value, items?}`. Creates a new user-edited value; the old one is kept as history |
+| DELETE | `/memory/{id}` | Forgets the fact and its history |
+| DELETE | `/memory` | Forgets everything |
+
+Consent is `memory_consent` on `PATCH /profile`. Other users' conversations and memories return 404.
+
 ## Job sources
 
 | Source | Access | What it covers | Terms we follow | Limits we know of |

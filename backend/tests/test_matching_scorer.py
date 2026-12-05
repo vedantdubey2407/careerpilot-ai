@@ -272,6 +272,9 @@ def test_location_cases():
     c = cand()
     assert score_location(c, job()).score == 100  # preferred city (synonyms handled below)
     assert score_location(c, job(location="Bangalore")).score == 100
+    # Synonyms work in both directions: a "Bangalore" preference matches a "Bengaluru" posting.
+    assert score_location(cand(preferred_locations=["Bangalore"]), job(location="Bengaluru, India")).score == 100
+    assert score_location(cand(preferred_locations=["Gurgaon"]), job(location="Gurugram, Haryana")).score == 100
     assert score_location(c, job(location="Pune, India")).score == 65
     assert score_location(c, job(location="Berlin, Germany", country=None)).score == 20
     assert score_location(c, job(work_mode=WorkMode.remote, location="Remote (India)")).score == 100

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { AssistantView } from "@/components/assistant/assistant-view";
 
 export const metadata: Metadata = { title: "Assistant" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/assistant")!} />;
+  return <AssistantView />;
 }

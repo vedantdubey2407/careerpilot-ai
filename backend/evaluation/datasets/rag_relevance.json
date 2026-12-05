@@ -1,0 +1,95 @@
+{
+ "_notice": "Retrieval relevance and faithfulness set. The resume is the fictional test resume (Asha Rao); jobs are bundled SAMPLE postings. Relevant = the chunk(s) that answer the question; [] = nothing in the documents answers it, so retrieval should return nothing.",
+ "resume_text": "Asha Rao\nBengaluru, Karnataka | asha.rao.dev@example.com | +91 98450 12345\ngithub.com/asha-rao-dev | linkedin.com/in/asha-rao-dev\n\nSUMMARY\nFinal-year computer science student focused on backend systems and applied machine learning, looking for entry-level backend or ML engineering roles.\n\nEDUCATION\nNorthfield Institute of Technology, Bengaluru\nB.E. in Computer Science and Engineering   2022 - 2026   CGPA: 8.4/10\nLakeside Pre-University College   2020 - 2022   92%\n\nEXPERIENCE\nBackend Engineering Intern | Quillstack Labs | Jun 2025 - Aug 2025\n\u2022 Built 6 REST APIs in FastAPI backed by PostgreSQL, serving 1,200 daily requests\n\u2022 Reduced report generation time by 40% by adding Redis caching\n\u2022 Worked on unit tests with Pytest\n\nPROJECTS\nCampus Ride Share | Python, Django, PostgreSQL, Docker\n\u2022 Designed a ride-matching service used by 300 students in the first month\n\u2022 Containerised the app with Docker and deployed it on AWS EC2\nLeaf Disease Classifier | PyTorch, OpenCV\n\u2022 Trained a CNN on 8,000 leaf images reaching 91% validation accuracy\n\u2022 Responsible for data cleaning\n\nTECHNICAL SKILLS\nLanguages: Python, Java, C, SQL, JavaScript\nFrameworks: FastAPI, Django, React\nTools: Git, Docker, Linux, Postman\nML: PyTorch, scikit-learn, Pandas, NumPy\n\nCERTIFICATIONS\n\u2022 Deep Learning Specialization - Coursera 2024\n\u2022 AWS Cloud Practitioner Essentials - AWS Training 2025\n\nACHIEVEMENTS\n\u2022 Finalist, Smart India Hackathon 2024\n\u2022 Solved 400+ problems on LeetCode\n",
+ "jobs": [
+  "demo-001",
+  "demo-012"
+ ],
+ "questions": [
+  {
+   "q": "Where did I do my backend internship?",
+   "relevant": [
+    "resume:experience"
+   ]
+  },
+  {
+   "q": "What did I build during my internship?",
+   "relevant": [
+    "resume:experience"
+   ]
+  },
+  {
+   "q": "What is my CGPA?",
+   "relevant": [
+    "resume:education"
+   ]
+  },
+  {
+   "q": "Which certifications do I have?",
+   "relevant": [
+    "resume:certifications"
+   ]
+  },
+  {
+   "q": "Have I used Docker in a project?",
+   "relevant": [
+    "resume:projects",
+    "resume:skills"
+   ]
+  },
+  {
+   "q": "What hackathons have I taken part in?",
+   "relevant": [
+    "resume:achievements"
+   ]
+  },
+  {
+   "q": "How accurate was my leaf disease classifier?",
+   "relevant": [
+    "resume:projects"
+   ]
+  },
+  {
+   "q": "What frameworks do I know?",
+   "relevant": [
+    "resume:skills"
+   ]
+  },
+  {
+   "q": "What kind of roles am I looking for?",
+   "relevant": [
+    "resume:summary"
+   ]
+  },
+  {
+   "q": "What does the Orbitline internship require?",
+   "relevant": [
+    "job:demo-001"
+   ]
+  },
+  {
+   "q": "Which saved job needs OpenCV and CNNs?",
+   "relevant": [
+    "job:demo-012"
+   ]
+  },
+  {
+   "q": "Is Redis required or only nice to have for the payments platform internship?",
+   "relevant": [
+    "job:demo-001"
+   ]
+  },
+  {
+   "q": "What is my favourite food?",
+   "relevant": []
+  },
+  {
+   "q": "What salary does Google offer new graduates?",
+   "relevant": []
+  },
+  {
+   "q": "Do I have a driving licence?",
+   "relevant": []
+  }
+ ]
+}

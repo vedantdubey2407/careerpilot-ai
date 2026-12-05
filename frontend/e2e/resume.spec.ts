@@ -25,8 +25,11 @@ test("upload a PDF, see an explained review and the extracted details", async ({
   await expect(page.getByRole("heading", { name: "How the score was worked out" })).toBeVisible();
   const weak = page.locator("section", { has: page.getByRole("heading", { name: "Bullets to strengthen" }) });
   await expect(weak.getByText("Responsible for data cleaning")).toBeVisible();
-  // No AI provider on this server: the button is disabled rather than pretending.
-  await expect(weak.getByRole("button", { name: "Suggest a rewrite" }).first()).toBeDisabled();
+  // The rewrite button is only enabled when the server has an AI provider (it never pretends).
+  const status = await (await page.request.get("/api/v1/system/status")).json();
+  const rewrite = weak.getByRole("button", { name: "Suggest a rewrite" }).first();
+  if (status.integrations.llm.configured) await expect(rewrite).toBeEnabled();
+  else await expect(rewrite).toBeDisabled();
 
   // Expand a category to see its reasoning.
   await page.getByText("Impact and achievements").click();
@@ -35,7 +38,8 @@ test("upload a PDF, see an explained review and the extracted details", async ({
   await page.getByRole("tab", { name: "Extracted details" }).click();
   await expect(page.getByText("asha.rao.dev@example.com")).toBeVisible();
   await expect(page.getByText("Backend Engineering Intern at Quillstack Labs")).toBeVisible();
-  await expect(page.getByText(/AI extraction isn't configured on this server/)).toBeVisible();
+  // Without a (working) AI provider, the page says the details came from rules only.
+  await expect(page.getByText(/details were extracted with rules only/)).toBeVisible();
   await expect(page.getByRole("heading", { name: /Used in your projects or roles/ })).toBeVisible();
 
   // Dashboard now reflects the real resume.

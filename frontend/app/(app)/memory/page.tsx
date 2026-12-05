@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { MemoryView } from "@/components/memory/memory-view";
 
 export const metadata: Metadata = { title: "Memory" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/memory")!} />;
+  return <MemoryView />;
 }

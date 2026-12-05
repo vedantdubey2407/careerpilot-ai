@@ -1,0 +1,263 @@
+"use client";
+
+import Link from "next/link";
+import { Check, ExternalLink, ShieldCheck, ShieldX, X } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { Approval, Card, JobLite } from "@/types/assistant";
+
+function JobLine({ job }: { job: JobLite }) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-1.5">
+      <div className="min-w-0">
+        <Link href={`/jobs/${job.id}`} className="font-medium hover:text-primary hover:underline">
+          {job.title}
+        </Link>
+        <span className="text-muted-foreground">
+          {" "}
+          · {job.company}
+          {job.location ? ` · ${job.location}` : ""}
+        </span>
+        {job.is_demo && (
+          <Badge variant="signal" className="ml-2">
+            Sample
+          </Badge>
+        )}
+      </div>
+      {job.match_score != null && (
+        <span className="tabular shrink-0 text-sm text-muted-foreground">
+          Match{" "}
+          <span className="font-display text-base font-semibold text-foreground">{Math.round(job.match_score)}</span>
+        </span>
+      )}
+    </li>
+  );
+}
+
+function Shell({
+  title,
+  subtitle,
+  children,
+  href,
+  hrefLabel,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  href?: string;
+  hrefLabel?: string;
+}) {
+  return (
+    <section className="rounded-md border bg-card p-4 text-sm">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="font-sans text-sm font-semibold">{title}</h4>
+          {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+        </div>
+        {href && (
+          <Link href={href} className="shrink-0 text-xs text-primary hover:underline">
+            {hrefLabel}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function List({ items, tone }: { items: string[]; tone: "have" | "missing" }) {
+  if (!items.length) return <p className="text-muted-foreground">None</p>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((s) => (
+        <Badge key={s} variant={tone === "have" ? "matched" : "missing"}>
+          {s}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
+export function ResultCard({ card }: { card: Card }) {
+  switch (card.type) {
+    case "jobs":
+      return (
+        <Shell
+          title={`${card.total} posting${card.total === 1 ? "" : "s"} found`}
+          subtitle={card.query.replace(/^User request:\s*/i, "")}
+          href="/jobs"
+          hrefLabel="Open job search"
+        >
+          {card.items.length === 0 ? (
+            <p className="text-muted-foreground">No postings matched.</p>
+          ) : (
+            <ul className="divide-y">
+              {card.items.slice(0, 5).map((j) => (
+                <JobLine key={j.id} job={j} />
+              ))}
+            </ul>
+          )}
+        </Shell>
+      );
+    case "job":
+      return (
+        <Shell title="Posting">
+          <ul>
+            <JobLine job={card.item} />
+          </ul>
+        </Shell>
+      );
+    case "match":
+      return (
+        <Shell title={`Fit for ${card.job.title}`} href="/recommendations" hrefLabel="See all matches">
+          <p>
+            <span className="tabular font-display text-2xl font-semibold">{Math.round(card.job.match_score ?? 0)}</span>
+            <span className="text-muted-foreground"> / 100. {card.explanation.summary}</span>
+          </p>
+          {card.explanation.concerns.length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-muted-foreground">
+              {card.explanation.concerns.slice(0, 3).map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          )}
+        </Shell>
+      );
+    case "skill_gap":
+      return (
+        <Shell title={`Skills for ${card.job.title}`}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Required, on your profile</p>
+              <List items={card.have_required} tone="have" />
+            </div>
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Required, not on your profile</p>
+              <List items={card.missing_required} tone="missing" />
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            “Not on your profile” means your resume doesn&apos;t mention it, not that you don&apos;t have it.
+          </p>
+        </Shell>
+      );
+    case "skill_priorities":
+      return (
+        <Shell title={`Skills your top ${card.analysed_postings} matches ask for most`}>
+          <ol className="list-decimal space-y-0.5 pl-5">
+            {card.items.slice(0, 6).map((i) => (
+              <li key={i.skill}>
+                {i.skill} <span className="text-muted-foreground">· {i.postings} postings</span>
+              </li>
+            ))}
+          </ol>
+        </Shell>
+      );
+    case "resume_analysis":
+      return (
+        <Shell title="Resume review" href="/resume" hrefLabel="Open resume">
+          <p>
+            <span className="tabular font-display text-2xl font-semibold">{card.overall_score}</span>
+            <span className="text-muted-foreground"> / 100 on CareerPilot&apos;s rubric</span>
+          </p>
+          {card.top_actions.length > 0 && (
+            <ul className="mt-2 list-disc pl-5">
+              {card.top_actions.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          )}
+        </Shell>
+      );
+    case "rewrite":
+      return (
+        <Shell title="Suggested rewrite">
+          <p className="text-muted-foreground line-through decoration-muted-foreground/50">{card.original}</p>
+          {card.improved && card.passed_integrity_check ? (
+            <p className="mt-1">{card.improved}</p>
+          ) : (
+            <p className="mt-1 text-rust">Withheld: the rewrite added facts that aren&apos;t in your resume.</p>
+          )}
+          <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+            {card.passed_integrity_check ? (
+              <ShieldCheck className="size-3.5 text-moss" aria-hidden />
+            ) : (
+              <ShieldX className="size-3.5 text-rust" aria-hidden />
+            )}
+            {card.passed_integrity_check
+              ? "Checked: adds no new numbers, skills or names."
+              : "Failed the integrity check."}
+          </p>
+        </Shell>
+      );
+    case "applications":
+      return (
+        <Shell title="Your job list" href="/recommendations" hrefLabel="Open matches">
+          {card.items.length === 0 ? (
+            <p className="text-muted-foreground">Nothing saved yet.</p>
+          ) : (
+            <ul className="divide-y">
+              {card.items.map((j) => (
+                <li key={j.id} className="flex justify-between gap-3 py-1.5">
+                  <Link href={`/jobs/${j.id}`} className="hover:underline">
+                    {j.title} · {j.company}
+                  </Link>
+                  <span className="text-muted-foreground capitalize">{j.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Shell>
+      );
+    case "action":
+      return (
+        <p className={cn("flex items-center gap-2 text-sm", card.done ? "text-moss" : "text-muted-foreground")}>
+          {card.done ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+          {card.done ? `Marked “${card.job.title}” as ${card.status}.` : `Didn't change “${card.job.title}”.`}
+        </p>
+      );
+  }
+}
+
+export function ApprovalCard({
+  approval,
+  onDecide,
+  busy,
+}: {
+  approval: Approval;
+  onDecide?: (approved: boolean) => void;
+  busy?: boolean;
+}) {
+  return (
+    <section
+      className="rounded-md border border-signal/70 bg-signal/10 p-4 text-sm"
+      aria-label="Action waiting for your approval"
+    >
+      <p className="font-medium">{approval.summary}</p>
+      {approval.job && (
+        <a
+          href={approval.job.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-flex items-center gap-1 text-primary hover:underline"
+        >
+          {approval.job.is_demo ? "View sample posting" : "View posting"}{" "}
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      )}
+      <p className="mt-1 text-muted-foreground">Nothing changes until you choose.</p>
+      {onDecide && (
+        <div className="mt-3 flex gap-2">
+          <Button size="sm" onClick={() => onDecide(true)} disabled={busy}>
+            Approve
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onDecide(false)} disabled={busy}>
+            Decline
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}

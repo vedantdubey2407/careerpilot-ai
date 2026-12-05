@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -64,7 +64,10 @@ class AgentMemory(UUIDPk, Timestamps, Base):
     user_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBED_DIM))
 
-    __table_args__ = (Index("ix_agent_memories_user_cat_active", "user_id", "category", "is_active"),)
+    __table_args__ = (
+        Index("ix_agent_memories_user_cat_active", "user_id", "category", "is_active"),
+        Index("ix_agent_memories_user_cat_key", "user_id", "category", "key"),
+    )
 
 
 class DocumentChunk(UUIDPk, Timestamps, Base):
@@ -85,6 +88,8 @@ class DocumentChunk(UUIDPk, Timestamps, Base):
 
     __table_args__ = (
         Index("ix_document_chunks_source", "source_type", "source_id"),
+        Index("ix_document_chunks_user_source", "user_id", "source_type", "source_id"),
+        Index("ix_document_chunks_fts", text("to_tsvector('english', content)"), postgresql_using="gin"),
         Index(
             "ix_document_chunks_hnsw",
             "embedding",

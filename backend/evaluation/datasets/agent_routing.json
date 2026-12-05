@@ -1,0 +1,29 @@
+{
+  "_notice": "Requests labelled with the specialists that should handle them (order-insensitive set). Written by the developer; covers single-agent, multi-agent and no-agent cases. Small: a regression check, not a benchmark.",
+  "items": [
+    {"q": "Improve my resume summary", "agents": ["resume"]},
+    {"q": "What's my resume score and what should I fix first?", "agents": ["resume"]},
+    {"q": "Rewrite this bullet: Worked on unit tests with Pytest", "agents": ["resume"]},
+    {"q": "Which skills does my CV show?", "agents": ["resume"]},
+    {"q": "Find Python backend internships in Bangalore", "agents": ["job_discovery"]},
+    {"q": "Are there any remote machine learning roles?", "agents": ["job_discovery"]},
+    {"q": "Is the Stripe backend posting still open?", "agents": ["job_discovery"]},
+    {"q": "What are my best job matches?", "agents": ["matching"]},
+    {"q": "Why did the Rubrik internship score so low for me?", "agents": ["matching"]},
+    {"q": "Rank the jobs that fit me best", "agents": ["matching"]},
+    {"q": "What skills am I missing for my top matches?", "agents": ["skill_gap"]},
+    {"q": "What should I learn first to get backend roles?", "agents": ["skill_gap"]},
+    {"q": "Find backend jobs and explain my missing skills", "agents": ["job_discovery", "matching", "skill_gap"]},
+    {"q": "Search for data analyst jobs and tell me how well I fit", "agents": ["job_discovery", "matching"]},
+    {"q": "Prepare me for an interview for the Databricks infrastructure role", "agents": ["interview"]},
+    {"q": "Give me mock interview questions about my projects", "agents": ["interview"]},
+    {"q": "Save the backend intern job", "agents": ["application"]},
+    {"q": "Mark the Groww posting as applied", "agents": ["application"]},
+    {"q": "Which jobs have I saved?", "agents": ["application"]},
+    {"q": "Should I go into data science or backend engineering?", "agents": ["career_coach"]},
+    {"q": "What are good next steps for my career this semester?", "agents": ["career_coach"]},
+    {"q": "Find ML internships and prepare me for their interviews", "agents": ["job_discovery", "interview"]},
+    {"q": "Hi!", "agents": []},
+    {"q": "Thanks, that helps", "agents": []}
+  ]
+}

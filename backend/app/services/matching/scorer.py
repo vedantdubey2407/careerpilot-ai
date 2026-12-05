@@ -411,8 +411,13 @@ def score_semantic(similarity: float | None, floor: float, ceil: float, lexical:
 
 # ---------------------------------------------------------------- location
 def _places(text: str) -> set[str]:
+    """All names for a place: "Bangalore" and "Bengaluru" match each other in either direction."""
     t = text.lower().strip()
-    return LOCATION_SYNONYMS.get(t, {t})
+    out = {t}
+    for key, names in LOCATION_SYNONYMS.items():
+        if t == key or t in names:
+            out |= names | {key}
+    return out
 
 
 def _loc_match(prefs: list[str], location: str | None) -> str | None:
