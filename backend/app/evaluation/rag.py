@@ -97,7 +97,7 @@ async def _index(rag: RagService, user_id: uuid.UUID, data: dict) -> None:
     await rag.db.commit()
 
 
-async def run(k: int, answers: bool) -> str:
+async def run(k: int, answers: bool, delay: float = 0.0) -> str:
     data = json.loads(DATASET.read_text())
     emb = get_embedder()
     async with get_sessionmaker()() as db:
@@ -136,20 +136,22 @@ async def run(k: int, answers: bool) -> str:
                 *(misses or ["- none"]),
             ]
             if answers:
-                out += ["", await _faithfulness(answered)]
+                out += ["", await _faithfulness(answered, delay)]
             return "\n".join(out)
         finally:
             await db.delete(user)
             await db.commit()
 
 
-async def _faithfulness(answered: list[tuple[str, list[Retrieved]]]) -> str:
+async def _faithfulness(answered: list[tuple[str, list[Retrieved]]], delay: float = 0.0) -> str:
     if not get_settings().llm_configured:
         return "Faithfulness: skipped (no LLM configured)."
     from app.integrations.llm.chat_model import plain
 
     rows = []
     for q, res in answered:
+        if delay:
+            await asyncio.sleep(delay)
         sources = [r.as_card() for r in res]
         block = "\n\n".join(f"[{s['id']}] {s['title']}\n{s['snippet']}" for s in sources) or "(no relevant passages)"
         msg = await plain(0.0).ainvoke(
@@ -177,8 +179,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--k", type=int, default=4)
     ap.add_argument("--answers", action="store_true", help="also generate answers and score faithfulness (needs LLM)")
+    ap.add_argument("--delay", type=float, default=0.0, help="seconds between model calls (free tiers: try 4)")
     a = ap.parse_args()
-    print(asyncio.run(run(a.k, a.answers)))
+    print(asyncio.run(run(a.k, a.answers, a.delay)))
 
 
 if __name__ == "__main__":

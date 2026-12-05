@@ -44,9 +44,13 @@ async def _model_route(q: str) -> list[str]:
     return [str(a) for a in res.data.agents]
 
 
-async def evaluate(router: Callable[[str], Awaitable[list[str]]], items: list[dict]) -> tuple[dict, list[str]]:
+async def evaluate(
+    router: Callable[[str], Awaitable[list[str]]], items: list[dict], delay: float = 0.0
+) -> tuple[dict, list[str]]:
     pairs, misses = [], []
     for it in items:
+        if delay:
+            await asyncio.sleep(delay)
         got = set(await router(it["q"]))
         want = set(it["agents"])
         pairs.append((got, want))
@@ -55,7 +59,7 @@ async def evaluate(router: Callable[[str], Awaitable[list[str]]], items: list[di
     return score(pairs), misses
 
 
-async def run(use_model: bool) -> str:
+async def run(use_model: bool, delay: float = 0.0) -> str:
     items = json.loads(DATASET.read_text())["items"]
 
     async def kw(q: str) -> list[str]:
@@ -75,7 +79,7 @@ async def run(use_model: bool) -> str:
     ]
     detail = []
     for name, r in routers.items():
-        m, misses = await evaluate(r, items)
+        m, misses = await evaluate(r, items, delay if r is not kw else 0.0)
         out.append(
             f"| {name} | {m['exact']:.3f} | {m['precision']:.3f} | {m['recall']:.3f} | "
             f"{m['over_routed']:.3f} | {m['under_routed']:.3f} |"
@@ -87,7 +91,9 @@ async def run(use_model: bool) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", action="store_true", help="also evaluate the model router (needs LLM_* settings)")
-    print(asyncio.run(run(ap.parse_args().model)))
+    ap.add_argument("--delay", type=float, default=0.0, help="seconds between model calls (free tiers: try 4)")
+    a = ap.parse_args()
+    print(asyncio.run(run(a.model, a.delay)))
 
 
 if __name__ == "__main__":
