@@ -37,6 +37,18 @@ LOCATION_SYNONYMS = {
     "delhi ncr": {"delhi", "noida", "gurugram", "gurgaon", "ncr"},
 }
 _OPEN_REMOTE = ("worldwide", "anywhere", "global")
+# Countries and regions that, named in a remote posting's location, restrict who can apply.
+_PLACE_NAMES = re.compile(
+    r"\b(us|usa|u\.s\.|united states|america|americas|north america|latam|latin america|canada|mexico|"
+    r"brazil|argentina|colombia|chile|peru|uk|u\.k\.|united kingdom|england|scotland|ireland|europe|eu|emea|"
+    r"germany|france|spain|portugal|italy|netherlands|belgium|poland|romania|serbia|czech|austria|"
+    r"switzerland|sweden|norway|denmark|finland|estonia|ukraine|turkey|israel|uae|dubai|saudi|egypt|"
+    r"nigeria|kenya|south africa|japan|korea|china|taiwan|hong kong|singapore|malaysia|indonesia|"
+    r"philippines|vietnam|thailand|australia|new zealand|anz|"
+    r"california|new york|texas|washington|seattle|san francisco|chicago|boston|austin|toronto|"
+    r"vancouver|london|berlin|amsterdam|paris|dublin|madrid|lisbon|warsaw|tokyo|sydney|sao paulo)\b",
+    re.I,
+)
 _REGION_TERMS = {"india": ("india", "asia", "apac")}
 _ROLE_STOP = {
     "engineer",
@@ -429,14 +441,18 @@ def score_location(c: CandidateFeatures, j: JobFeatures) -> Component:
     if j.work_mode == WorkMode.remote:
         open_world = not loc or any(t in loc for t in _OPEN_REMOTE) or loc.strip() == "remote"
         in_region = bool(country) and (country in loc or any(t in loc for t in _REGION_TERMS.get(country, ())))
+        # Checked before the work-mode preference, so a remote job limited to another country is always
+        # flagged (and capped), whether or not you chose remote work.
+        if country and not open_world and not in_region and _PLACE_NAMES.search(loc):
+            details["outside_your_country"] = True
+            return Component(
+                30 if modes and not wants_remote else 35, details, concerns=[f"Remote only within {j.location}."]
+            )
         if modes and not wants_remote:
             return Component(40, details, concerns=["Remote role, but you didn't choose remote work."])
         if open_world or in_region:
             return Component(100, details, positives=["Remote role open to your location."])
-        if not country:
-            return Component(70, details, concerns=[f"Remote, but limited to {j.location}; check eligibility."])
-        details["outside_your_country"] = True
-        return Component(35, details, concerns=[f"Remote only within {j.location}."])
+        return Component(70, details, concerns=[f"Remote, but listed as {j.location}; check eligibility."])
     hit = _loc_match(prefs, j.location)
     mode_ok = not modes or j.work_mode.value in modes or j.work_mode == WorkMode.unknown
     if hit:

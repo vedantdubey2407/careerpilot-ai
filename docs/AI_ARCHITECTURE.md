@@ -164,7 +164,8 @@ the others, so missing data is never scored as zero.
 foreign on-site internships and lead-level roles reached 71–80 for a Bengaluru student because location
 (15%) and one experience sub-score couldn't pull a strong weighted sum down far enough. Caps fix that
 without changing weights: a job outside the candidate's country that isn't in their preferred locations
-(or remote work restricted to another region) is capped at `MATCH_CAP_ABROAD` (45); a role two or more
+(or remote work whose location names another country or region, whatever the candidate's work-mode
+preference) is capped at `MATCH_CAP_ABROAD` (45); a role two or more
 levels above the candidate is capped at `MATCH_CAP_LEVEL_GAP` (55). The breakdown keeps the pre-cap
 `weighted_score` and lists each cap and whether it applied, and the UI shows both.
 

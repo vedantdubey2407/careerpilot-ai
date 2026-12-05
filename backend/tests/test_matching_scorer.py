@@ -171,6 +171,33 @@ def test_job_abroad_is_capped():
     assert match(cand(), job(location="Pune, India"), similarity=0.6, weights=Weights()).caps == []
 
 
+@pytest.mark.parametrize(
+    "location",
+    [
+        "UK - Remote",
+        "Remote - Brazil; Sao Paulo, Brazil",
+        "Remote-USA",
+        "Remote, Canada; Remote, Poland",
+        "US-Remote, Chicago, Seattle",
+        "Remote, United Kingdom",
+        "Remote (EMEA)",
+    ],
+)
+@pytest.mark.parametrize("modes", [["onsite", "hybrid"], ["remote"], []])
+def test_remote_restricted_to_another_country_is_capped_whatever_the_mode(location, modes):
+    c = cand(work_modes=modes)
+    r = match(c, job(work_mode=WorkMode.remote, location=location), similarity=0.6, weights=Weights())
+    assert r.score <= 45 and r.caps and r.caps[0]["rule"] == "outside_your_country"
+
+
+@pytest.mark.parametrize(
+    "location", ["Remote", "Worldwide", "Remote (India)", "Remote - APAC", "Remote-Friendly (Travel-Required)", None]
+)
+def test_open_or_unnamed_remote_is_not_capped(location):
+    r = match(cand(), job(work_mode=WorkMode.remote, location=location), similarity=0.6, weights=Weights())
+    assert not r.caps
+
+
 def test_large_seniority_gap_is_capped():
     lead = job(experience_level=ExperienceLevel.lead, employment_type=EmploymentType.full_time)
     r = match(cand(), lead, similarity=0.6, weights=Weights())

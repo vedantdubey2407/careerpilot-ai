@@ -192,6 +192,14 @@ postings without tracked skills now score 30 on skills instead of dropping out o
 on IPv6 `localhost`. The persona evaluation is unchanged (sample postings are all in India or remote);
 re-check the live top 15 after regenerating.
 
+**Second live run (`match-v2`, samples off):** Bengaluru roles at Rubrik, GitLab and Databricks now
+lead, and onsite jobs abroad left the top 15. Remote jobs limited to other countries ("UK - Remote",
+"Remote - Brazil", "Remote-USA", "Remote, Canada; Remote, Poland") still scored 64–68: for a
+candidate who hadn't chosen remote work, the location check returned before the country check, so the
+cap never applied. Fixed: the country check now runs first and flags remote locations that name another
+country or region; open ("Worldwide", "Remote") or ambiguous ("Remote-Friendly") locations are not
+capped.
+
 **For real use, set `DEMO_JOBS_ENABLED=false`:** the labelled samples are clearly marked, but they
 compete with real postings in matches.
 
