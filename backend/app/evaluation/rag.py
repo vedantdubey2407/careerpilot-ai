@@ -32,7 +32,7 @@ from app.integrations.llm.client import untrusted_block
 from app.models import User
 from app.services.embedding_service import get_embedder
 from app.services.jobs.normalize import html_to_text
-from app.services.rag.chunking import chunk_resume, chunk_text
+from app.services.rag.chunking import chunk_job, chunk_resume
 from app.services.rag.service import RagService, Retrieved
 
 DATASET = Path(__file__).resolve().parents[2] / "evaluation" / "datasets" / "rag_relevance.json"
@@ -88,12 +88,14 @@ async def _index(rag: RagService, user_id: uuid.UUID, data: dict) -> None:
     for jid in data["jobs"]:
         j = demo[jid]
         title = f"{j['title']} at {j['company']}"
-        await rag._replace(
-            user_id,
-            "job",
-            f"eval|{jid}",
-            chunk_text(html_to_text(j["description"]), title=title, meta={"title": title}),
+        chunks = chunk_job(
+            html_to_text(j["description"]),
+            title=j["title"],
+            company=j["company"],
+            location=j.get("location"),
+            meta={"title": title},
         )
+        await rag._replace(user_id, "job", f"eval|{jid}", chunks)
     await rag.db.commit()
 
 

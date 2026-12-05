@@ -19,7 +19,7 @@ from app.config import get_settings
 from app.models import DocumentChunk, Job, RecommendationFeedback, Resume, ResumeVersion
 from app.models.enums import FeedbackType
 from app.services.embedding_service import EmbeddingUnavailableError, get_embedder
-from app.services.rag.chunking import Chunk, chunk_resume, chunk_text
+from app.services.rag.chunking import CHUNKER_VERSION, Chunk, chunk_job, chunk_resume
 from app.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -118,7 +118,12 @@ class RagService:
         for st, sid in [k for k in indexed if k[0] == "resume" and (resume is None or k[1] != str(resume.id))]:
             await self._replace(user_id, st, sid, [])
         if resume and version and version.extracted_text:
-            stale = current is None or current[0] != model or current[1].get("version_id") != str(version.id)
+            stale = (
+                current is None
+                or current[0] != model
+                or current[1].get("version_id") != str(version.id)
+                or current[1].get("chunker") != CHUNKER_VERSION
+            )
             if stale:
                 chunks = chunk_resume(version.extracted_text)
                 for c in chunks:
@@ -126,6 +131,7 @@ class RagService:
                         title=f"Your resume ({resume.original_filename}), {c.meta['section_title']}",
                         version_id=str(version.id),
                         version_number=version.version_number,
+                        chunker=CHUNKER_VERSION,
                     )
                 await self._replace(user_id, "resume", str(resume.id), chunks)
                 done["resume"] = 1
@@ -144,19 +150,22 @@ class RagService:
         liked = {str(j) for j, f in state.items() if f in LIKED}
         for st, sid in [k for k in indexed if k[0] == "job" and k[1] not in liked]:
             await self._replace(user_id, st, sid, [])
-        todo = [j for j in liked if ("job", j) not in indexed or indexed[("job", j)][0] != model]
+        todo = [
+            j
+            for j in liked
+            if ("job", j) not in indexed
+            or indexed[("job", j)][0] != model
+            or indexed[("job", j)][1].get("chunker") != CHUNKER_VERSION
+        ]
         if todo:
             jobs = (await self.db.execute(select(Job).where(Job.id.in_([uuid.UUID(j) for j in todo])))).scalars()
             for job in jobs:
                 title = f"{job.title} at {job.company}" + (f" ({job.location})" if job.location else "")
-                await self._replace(
-                    user_id,
-                    "job",
-                    str(job.id),
-                    chunk_text(
-                        job.description, title=title, meta={"title": title, "url": job.url, "is_demo": job.is_demo}
-                    ),
+                meta = {"title": title, "url": job.url, "is_demo": job.is_demo, "chunker": CHUNKER_VERSION}
+                chunks = chunk_job(
+                    job.description, title=job.title, company=job.company, location=job.location, meta=meta
                 )
+                await self._replace(user_id, "job", str(job.id), chunks)
                 done["job"] += 1
         if done["resume"] or done["job"]:
             await self.db.commit()

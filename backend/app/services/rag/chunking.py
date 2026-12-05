@@ -15,6 +15,20 @@ from app.services.resume.heuristic_parser import group_entries, split_sections
 
 MAX_CHARS = 900
 OVERLAP = 120
+# Bump when chunk text changes, so existing indexes are rebuilt on the next sync.
+CHUNKER_VERSION = "2"
+# Contextual headers: each chunk says what it is. Without them, "my internship" matched a saved
+# internship *posting* above the internship on the user's own resume (real-model eval, 2026-12-06).
+# Headers avoid filler words ("my", "I"), which would otherwise match almost any question.
+SECTION_CONTEXT = {
+    "summary": "summary, target roles",
+    "experience": "work experience, jobs, internships",
+    "projects": "projects built",
+    "education": "education, degrees, colleges, grades",
+    "skills": "technical skills",
+    "certifications": "certifications, courses",
+    "achievements": "achievements, awards, hackathons",
+}
 SECTION_TITLES = {
     "summary": "Summary",
     "experience": "Experience",
@@ -75,8 +89,9 @@ def chunk_resume(text: str) -> list[Chunk]:
         title = SECTION_TITLES.get(name, secs.raw_headings.get(name, name.title()))
         entries = group_entries(lines)
         pieces = ["\n".join([*head, *bullets]).strip() for head, bullets in entries] or ["\n".join(lines)]
+        header = f"Resume, {title}" + (f": {SECTION_CONTEXT[name]}" if name in SECTION_CONTEXT else "")
         for i, body in enumerate(_pack(pieces)):
-            chunks.append(Chunk(f"{title}\n{body}", {"section": name, "section_title": title, "part": i}))
+            chunks.append(Chunk(f"{header}\n{body}", {"section": name, "section_title": title, "part": i}))
     if not chunks and text.strip():
         # No recognisable headings: fall back to paragraphs, still skipping the first block (header).
         paras = [p for p in re.split(r"\n\s*\n", _clean(text))][1:]
@@ -89,3 +104,11 @@ def chunk_resume(text: str) -> list[Chunk]:
 def chunk_text(text: str, *, title: str, meta: dict | None = None) -> list[Chunk]:
     paras = re.split(r"\n\s*\n|\n(?=[•\-*]\s)", _clean(text))
     return [Chunk(f"{title}\n{c}", {**(meta or {}), "part": i}) for i, c in enumerate(_pack(paras))]
+
+
+def chunk_job(
+    description: str, *, title: str, company: str, location: str | None, meta: dict | None = None
+) -> list[Chunk]:
+    """A saved posting, labelled as a posting (not something the user did)."""
+    head = f"Saved job posting: {title} at {company}" + (f" ({location})" if location else "")
+    return chunk_text(description, title=head, meta=meta)

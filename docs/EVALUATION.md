@@ -194,7 +194,31 @@ prompt and scored for citation validity, cited-sentence support (≥40% of a cit
 appear in the cited passage) and numbers that appear in no source. Not run yet (needs a key); the metric
 itself is unit-tested. Every live answer also has invalid citations removed before it's shown.
 
-**Run 2 (fastembed MiniLM) and faithfulness:** pending; run on a machine with the model and an LLM key.
+**Run 2: real embedding model (fastembed MiniLM) and real answers (Nemotron 3 Ultra free), 2026-12-06,**
+owner's machine, Docker, commit `58af461` (before contextual headers):
+
+| hit@4 | MRR | abstained on unanswerable |
+|---|---|---|
+| 0.917 | 0.861 | 2/3 |
+
+Faithfulness over 12 answers: **citation validity 1.000**, cited-sentence support 0.708, **unsupported
+numbers 0.00 per answer**, 1.3 cited sentences per answer. Every citation pointed at a real source and no
+answer introduced a number absent from the sources. Support at 0.71 is the strict word-overlap heuristic
+(paraphrased sentences score lower); it is not an LLM judge.
+
+The real model ignored more irrelevant material than the lexical one (abstained on 2 of 3, vs 1 of 3) but
+missed two internship questions. "Where did I do my backend internship?" (rank 3) and "What did I build
+during my internship?" (not in the top 4) both retrieved the saved internship *posting* first. The posting
+chunk starts with its title ("Backend Engineer Intern at …"), while the resume chunk had no context saying
+it was the user's own experience.
+
+**Change (chunker v2): contextual headers.** Each resume chunk now starts with what it is ("Resume,
+Experience: work experience, jobs, internships"), and posting chunks with "Saved job posting: …". The
+headers avoid filler words: a first version using "my"/"I" matched almost any question and stopped
+abstention entirely in lexical mode. Existing indexes rebuild automatically (chunker version in metadata).
+
+Lexical re-run with v2: hit@4 1.000, **MRR 0.917** (was 0.854), abstained 1/3 (unchanged). **Real-model
+re-run with v2: pending** (`python -m app.evaluation.rag --answers --delay 4`).
 
 ## Still to come
 

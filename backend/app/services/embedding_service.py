@@ -70,7 +70,12 @@ class FastEmbedEmbedder:
             except ImportError as exc:
                 raise EmbeddingUnavailableError("fastembed is not installed") from exc
             try:
-                self._model = TextEmbedding(model_name=self.model_name)
+                cache = get_settings().EMBEDDING_CACHE_DIR
+                self._model = (
+                    TextEmbedding(model_name=self.model_name, cache_dir=cache)
+                    if cache
+                    else TextEmbedding(model_name=self.model_name)
+                )
             except Exception as exc:  # noqa: BLE001 — download/network/unsupported model
                 raise EmbeddingUnavailableError(
                     f"Couldn't load embedding model {self.model_name}: {type(exc).__name__}. "

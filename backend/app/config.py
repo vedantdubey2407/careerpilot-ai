@@ -61,6 +61,7 @@ class Settings(BaseSettings):
         "fastembed"
     )
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    EMBEDDING_CACHE_DIR: str | None = None  # where fastembed keeps downloaded models (a volume in Docker)
     EMBEDDING_DIM: int = 384
     EMBEDDING_API_KEY: SecretStr | None = None
     EMBEDDING_BASE_URL: str | None = None

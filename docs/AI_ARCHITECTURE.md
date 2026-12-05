@@ -277,7 +277,10 @@ latency, model and token counts. Never prompts, tool outputs or document text.
   (new resume version, newly liked job, different embedding model) and removes chunks for deleted resumes
   or un-liked jobs.
 - **Chunking:** resumes by section, keeping each role/project/degree entry whole; the header (name, email,
-  phone, links) is never indexed. Other documents by paragraph (≤900 chars, 120-char overlap).
+  phone, links) is never indexed. Other documents by paragraph (≤900 chars, 120-char overlap). Every
+  chunk starts with a contextual header saying what it is ("Resume, Experience: work experience, jobs,
+  internships" / "Saved job posting: …"), so the user's own experience and a posting about the same kind
+  of role are told apart. A chunker version in the chunk metadata triggers re-indexing when this changes.
 - **Retrieval:** pgvector cosine (similarity floor, as in job search) + Postgres full text
   (`to_tsvector('english', content)`, GIN index), fused with weighted RRF, scoped to the user's own chunks.
 - **Faithfulness:** citations are checked after generation; `app.evaluation.rag.faithfulness` scores

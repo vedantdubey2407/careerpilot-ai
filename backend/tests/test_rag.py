@@ -136,3 +136,25 @@ async def test_irrelevant_query_returns_nothing_rather_than_noise(client, auth_h
         hits = await RagService(db).retrieve(uid, "zzqx quokka")
     assert hits == []
     assert uuid.UUID(str(uid))
+
+
+def test_chunks_carry_contextual_headers():
+    exp = next(c for c in chunk_resume(resume_text()) if c.meta["section"] == "experience")
+    assert exp.content.startswith("Resume, Experience: work experience, jobs, internships\n")
+    from app.services.rag.chunking import chunk_job
+
+    job = chunk_job("Build APIs.", title="Backend Intern", company="Acme", location="Pune")[0]
+    assert job.content.startswith("Saved job posting: Backend Intern at Acme (Pune)\n")
+
+
+@pytest.mark.asyncio
+async def test_old_chunker_version_is_reindexed(client, auth_headers, demo):  # noqa: ARG001
+    _, uid = await _user_with_resume(client, auth_headers, "rag-version@example.com")
+    async with get_sessionmaker()() as db:
+        rag = RagService(db)
+        await rag.sync(uid)
+        for chunk in (await db.execute(select(DocumentChunk).where(DocumentChunk.user_id == uid))).scalars():
+            chunk.meta = {**chunk.meta, "chunker": "1"}  # same resume version, older chunker
+        await db.commit()
+        assert (await rag.sync(uid))["resume"] == 1
+        assert (await rag.sync(uid))["resume"] == 0

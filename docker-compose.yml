@@ -46,8 +46,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       LOCAL_STORAGE_PATH: /app/storage
       TASK_MODE: queue
+      EMBEDDING_CACHE_DIR: /app/models
     ports: ["8000:8000"]
-    volumes: [uploads:/app/storage]
+    volumes: [uploads:/app/storage, models:/app/models]
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -70,8 +71,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       LOCAL_STORAGE_PATH: /app/storage
       TASK_MODE: queue
+      EMBEDDING_CACHE_DIR: /app/models
     command: ["arq", "app.workers.settings.WorkerSettings"]
-    volumes: [uploads:/app/storage]
+    volumes: [uploads:/app/storage, models:/app/models]
     healthcheck:
       disable: true
     depends_on:
@@ -84,3 +86,4 @@ volumes:
   pgdata:
   redisdata:
   uploads:
+  models:  # downloaded embedding model, kept across rebuilds

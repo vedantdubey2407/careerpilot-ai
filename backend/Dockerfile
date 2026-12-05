@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY . .
-RUN useradd --create-home --uid 10001 app && mkdir -p /app/storage && chown -R app /app
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/storage /app/models && chown -R app /app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD curl -fsS http://localhost:8000/health || exit 1
