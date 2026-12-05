@@ -21,5 +21,5 @@ COPY --from=build --chown=app:app /app/public ./public
 USER app
 EXPOSE 3000
 # BACKEND_INTERNAL_URL is read at runtime by the /api/v1 proxy route.
-HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD wget -qO- http://localhost:3000/ >/dev/null || exit 1
+HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1
 CMD ["node", "server.js"]
