@@ -22,6 +22,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
 from sqlalchemy import delete, select
 
+from app.agents.orchestrator import provider_problem
 from app.agents.runtime import delete_thread, get_graph
 from app.api.deps import DB, CurrentUser
 from app.config import get_settings
@@ -130,6 +131,7 @@ async def _run(
                 "citations": v.get("citations", []),
                 "memories_saved": v.get("memories_saved", []),
                 "failed_agents": [f["agent"] for f in v.get("findings", []) if f.get("error")],
+                "degraded": v.get("degraded"),
                 "next_steps": [NEXT_STEPS[a] for a in plan if a in NEXT_STEPS][:3],
                 "run_id": run_id,
             }
@@ -148,9 +150,10 @@ async def _run(
         yield _sse({"type": "done", "message_id": str(row.id), "answer": row.content, **meta})
     except Exception as exc:  # noqa: BLE001 — report and end the stream cleanly
         log.exception("chat_run_failed", error=type(exc).__name__)
+        is_provider = "LLM" in type(exc).__name__ or type(exc).__module__.startswith("openai")
         msg = (
-            "The AI provider isn't responding right now. Try again in a minute."
-            if "LLM" in type(exc).__name__ or "openai" in type(exc).__module__
+            f"Couldn't answer: {provider_problem(exc)}."
+            if is_provider
             else "Something went wrong while answering. Try again."
         )
         yield _sse({"type": "error", "message": msg})

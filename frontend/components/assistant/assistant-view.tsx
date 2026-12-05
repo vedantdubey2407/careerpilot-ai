@@ -153,6 +153,7 @@ export function AssistantView() {
           citations: e.citations,
           memories_saved: e.memories_saved,
           failed_agents: e.failed_agents,
+          degraded: e.degraded,
           next_steps: e.next_steps,
         };
         const answer = e.answer;

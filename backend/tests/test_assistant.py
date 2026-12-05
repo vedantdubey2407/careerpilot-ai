@@ -73,6 +73,8 @@ def scripted(
         if "You extract durable career facts" in sys:
             return render(body, {"content": json.dumps({"memories": memories or []})})
         if "You are CareerPilot, a careers assistant" in sys:
+            if isinstance(answer, int):  # an HTTP error status for the answer step
+                return httpx.Response(answer, json={"error": {"message": "limit"}})
             return render(body, {"content": answer})
         for label, rounds in agents.items():
             if f"{label}:" in sys:
@@ -334,3 +336,36 @@ async def test_memory_event_and_isolation(client, auth_headers, mock_llm, setup)
     convs = (await client.get("/api/v1/career/conversations", headers=h)).json()
     assert all(c["id"] != conv for c in convs)
     assert graph is not None
+
+
+def test_provider_problem_messages():
+    from app.agents.orchestrator import provider_problem
+
+    class E(Exception):
+        def __init__(self, status):
+            self.status_code = status
+
+    assert "rate limit" in provider_problem(E(429))
+    assert "API key" in provider_problem(E(401))
+    assert "LLM_MODEL" in provider_problem(E(404))
+    assert "took too long" in provider_problem(TimeoutError())
+    assert "returned an error" in provider_problem(E(500))
+
+
+@pytest.mark.asyncio
+async def test_answer_step_failure_keeps_what_the_specialists_found(client, mock_llm, setup):
+    h, _ = setup
+    mock_llm(
+        scripted(
+            {"query": "What are my best matches?", "agents": ["matching"]},
+            {"Matching Agent": [[{"name": "rank_job_opportunities", "args": {"limit": 3}}], "Ranked."]},
+            429,
+        )
+    )
+    ev = events(await client.post("/api/v1/career/chat", headers=h, json={"message": "What are my best matches?"}))
+    done = ev[-1]
+    assert done["type"] == "done"
+    assert done["answer"].startswith("I couldn't write a full answer: the AI provider's rate limit was reached")
+    assert "cards below" in done["answer"] and done["degraded"]
+    assert any(c["type"] == "jobs" for c in done["cards"])
+    assert done["citations"] == []

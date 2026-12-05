@@ -54,6 +54,7 @@ class CareerState(TypedDict, total=False):
     sources: list[dict]
     citations: list[str]
     memories_saved: list[dict]
+    degraded: str | None  # why the answer couldn't be written, if it couldn't
 
 
 # ---------------------------------------------------------------------- routing
@@ -166,7 +167,8 @@ async def run_agent(state: CareerState, config: RunnableConfig) -> dict[str, Any
     except GraphBubbleUp:
         raise  # approvals (interrupts) must reach the caller
     except Exception as exc:  # noqa: BLE001 — one failing specialist mustn't sink the answer
-        error = "timed out" if isinstance(exc, TimeoutError) else "failed"
+        rate_limited = "rate limit" in provider_problem(exc)
+        error = "timed out" if isinstance(exc, TimeoutError) else "hit the AI rate limit" if rate_limited else "failed"
         log.warning("agent_failed", agent=name, error=type(exc).__name__)
         await record(
             config,
@@ -285,14 +287,63 @@ async def synthesize(state: CareerState, config: RunnableConfig) -> dict[str, An
         + untrusted_block("sources", src_block, 12000)
     )
     start = time.perf_counter()
-    msg = await plain(0.3).ainvoke([SystemMessage(SYNTH_SYSTEM), HumanMessage(prompt)], config)
+    try:
+        msg = await plain(0.3).ainvoke([SystemMessage(SYNTH_SYSTEM), HumanMessage(prompt)], config)
+    except GraphBubbleUp:
+        raise
+    except Exception as exc:  # noqa: BLE001 — the model client already retried and tried the fallback model
+        reason = provider_problem(exc)
+        log.warning("synthesize_failed", error=type(exc).__name__)
+        await record(
+            config, "orchestrator", node="synthesize", error=reason, latency_ms=(time.perf_counter() - start) * 1000
+        )
+        get_stream_writer()({"type": "status", "text": "Couldn't write the answer", "error": True})
+        return {
+            "messages": [AIMessage(fallback_answer(state, reason))],
+            "sources": [],
+            "citations": [],
+            "degraded": reason,
+        }
     await record(
         config, "orchestrator", node="synthesize", latency_ms=(time.perf_counter() - start) * 1000, message=msg
     )
     text, used, removed = validate_citations(str(msg.content), sources)
     if removed:
         log.warning("citations_removed", count=len(removed))
-    return {"messages": [AIMessage(text, id=msg.id)], "sources": sources, "citations": used}
+    return {"messages": [AIMessage(text, id=msg.id)], "sources": sources, "citations": used, "degraded": None}
+
+
+def provider_problem(exc: BaseException) -> str:
+    """A user-facing reason for an AI provider failure. Never includes keys or request content."""
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    name = type(exc).__name__
+    if status == 429 or "RateLimit" in name:
+        return (
+            "the AI provider's rate limit was reached (OpenRouter's free models allow 20 requests a minute and "
+            "50 a day without purchased credits). Try again later"
+        )
+    if "Timeout" in name:
+        return "the AI provider took too long to respond. Try again in a minute"
+    if status in (401, 403):
+        return "the AI provider rejected the API key. Check OPENROUTER_API_KEY / LLM_API_KEY"
+    if status == 404:
+        return "the AI provider doesn't recognise the model, or it doesn't support tool calling. Check LLM_MODEL"
+    return "the AI provider returned an error. Try again in a minute"
+
+
+def fallback_answer(state: CareerState, reason: str) -> str:
+    """Shown when the answer can't be written: what the specialists found, without inventing anything."""
+    done = [f for f in state.get("findings", []) if not f.get("error") and f.get("summary")]
+    failed = [f["label"] for f in state.get("findings", []) if f.get("error")]
+    lines = [f"I couldn't write a full answer: {reason}."]
+    if state.get("cards"):
+        lines.append("What the specialists found is in the cards below.")
+    elif done:
+        lines.append("Here's what the specialists found before that:")
+        lines += [f"- {f['label']}: {f['summary'][:400]}" for f in done]
+    if failed:
+        lines.append(f"These couldn't run: {', '.join(failed)}.")
+    return "\n\n".join(lines[:2]) + ("\n" + "\n".join(lines[2:]) if len(lines) > 2 else "")
 
 
 async def remember(state: CareerState, config: RunnableConfig) -> dict[str, Any]:
@@ -310,7 +361,10 @@ async def remember(state: CareerState, config: RunnableConfig) -> dict[str, Any]
 
 def build_graph():
     g = StateGraph(CareerState)
-    retry = RetryPolicy(max_attempts=2, initial_interval=1.0)
+    # Retry transient failures once; never a rate limit (a daily quota won't lift in seconds).
+    retry = RetryPolicy(
+        max_attempts=2, initial_interval=1.0, retry_on=lambda e: "rate limit" not in provider_problem(e)
+    )
     g.add_node("route", route, retry_policy=retry)
     g.add_node("run_agent", run_agent)
     g.add_node("synthesize", synthesize, retry_policy=retry)

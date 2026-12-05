@@ -91,6 +91,8 @@ export interface AnswerMeta {
   citations: string[];
   memories_saved: SavedMemoryNote[];
   failed_agents: string[];
+  /** Why the answer couldn't be written (AI provider problem); the answer then lists what was found. */
+  degraded?: string | null;
   next_steps: { label: string; href: string }[];
 }
 
