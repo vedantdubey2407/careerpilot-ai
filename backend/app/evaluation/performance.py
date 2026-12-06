@@ -63,7 +63,14 @@ def pct(v: list[float], p: float) -> float:
 
 
 async def run(n: int = 20) -> str:
+    import os
+
+    from app.config import get_settings
     from app.main import create_app
+
+    # The benchmark fires ~170 requests as one user; lift the per-user API rate limit for this process only.
+    os.environ["API_RATE_LIMIT_PER_MINUTE"] = "1000000"
+    get_settings.cache_clear()
 
     app = create_app()
     email = f"perf-{uuid.uuid4().hex[:8]}@example.com"
