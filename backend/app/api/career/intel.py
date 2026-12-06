@@ -93,7 +93,7 @@ async def roles(db: DB, user: CurrentUser, location: str | None = Query(default=
         "roles": [
             {
                 "role": n,
-                "baseline": tax.role(n).name if tax.role(n) else None,
+                "baseline": p.name if (p := tax.role(n)) else None,
                 "yours": n in mine,
                 "postings": sizes[n],
             }

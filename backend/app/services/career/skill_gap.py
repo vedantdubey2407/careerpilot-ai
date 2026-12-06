@@ -16,6 +16,7 @@ Gaps are missing / not_mentioned / needs_improvement, ranked by importance. No r
 from __future__ import annotations
 
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -117,7 +118,7 @@ async def role_requirements(db: AsyncSession, role: str, location: str | None) -
         ]
         any_c, req_c, _ = market.skill_counts(postings)
     else:
-        any_c, req_c = {}, {}
+        any_c, req_c = Counter(), Counter()
     n = mk["sample_size"]
     use_market = mk["sufficient"]
     max_share = max((s["share"] for s in mk["skills"]), default=0.0) or 1.0
@@ -134,7 +135,8 @@ async def role_requirements(db: AsyncSession, role: str, location: str | None) -
             reasons.append(r + ".")
         return (share / max_share if use_market else 0.0), reasons, info
 
-    baseline = {}
+    baseline: dict[str, str] = {}
+    role_name = prof.name if prof else rf.label
     if prof:
         baseline.update({s: "core" for s in prof.core})
         baseline.update({s: "common" for s in prof.common if s not in baseline})
@@ -142,7 +144,7 @@ async def role_requirements(db: AsyncSession, role: str, location: str | None) -
         d, reasons, info = demand(name)
         base = BASELINE_WEIGHT[tier]
         imp = 0.5 * base + 0.5 * d if use_market else base
-        why = [f"{'Core' if tier == 'core' else 'Common'} skill for {prof.name} in our curated baseline."] + reasons
+        why = [f"{'Core' if tier == 'core' else 'Common'} skill for {role_name} in our curated baseline."] + reasons
         reqs[name] = _requirement(name, imp, why, baseline=tier, **info)
     if use_market:
         extra = [s for s in mk["skills"] if s["skill"] not in reqs and s["share"] >= MARKET_MIN_SHARE][

@@ -181,7 +181,7 @@ def skill_counts(postings: list[Posting]) -> tuple[Counter, Counter, dict[str, P
     req_c: Counter = Counter()
     meta: dict[str, PostingSkill] = {}
     for p in postings:
-        seen = {}
+        seen: dict[str, PostingSkill] = {}
         for s in p.skills:
             seen.setdefault(s.name, s)
             if s.importance == SkillImportance.required:

@@ -183,7 +183,8 @@ def schedule(
         info["weeks"] = None
         return [None] * len(hours), info, warnings
     info["weeks"] = round(total / rate, 1)
-    dates, cum = [], 0.0
+    dates: list[date] = []
+    cum = 0.0
     for h in hours:
         cum += h
         dates.append(start + timedelta(days=math.ceil(cum / rate * 7)))
@@ -193,7 +194,7 @@ def schedule(
             f"At {weekly_hours:g} hours a week this plan runs to {dates[-1].isoformat()}, past your deadline of "
             f"{deadline.isoformat()}. Add hours, drop a milestone, or move the deadline."
         )
-    return dates, info, warnings
+    return list[date | None](dates), info, warnings
 
 
 async def generate(
