@@ -39,6 +39,35 @@ export type Card =
       missing_preferred: string[];
     }
   | { type: "skill_priorities"; analysed_postings: number; items: { skill: string; postings: number }[] }
+  | {
+      type: "skill_gaps";
+      target: string;
+      mode: "role" | "job";
+      market?: { sample_size: number; caveat: string } | null;
+      summary: { gaps: number; high_importance: number; high_importance_on_profile: number };
+      gaps: { rank: number; skill: string; status: string; priority: string; why: string[]; hours: number }[];
+      strengths: string[];
+      href: string;
+    }
+  | {
+      type: "market";
+      role: string | null;
+      location: string | null;
+      sample_size: number;
+      enough_data: boolean;
+      caveat: string;
+      top_skills: { skill: string; postings: number; share: number }[];
+    }
+  | {
+      type: "roadmap";
+      id: string;
+      title: string;
+      target_role: string;
+      progress: { milestones: number; completed: number; hours_total: number; hours_completed: number };
+      milestones: { title: string; status: string; hours: number | null; due: string | null }[];
+      warnings: string[];
+      href: string;
+    }
   | { type: "resume_analysis"; resume_id: string; overall_score: number; top_actions: string[] }
   | {
       type: "rewrite";

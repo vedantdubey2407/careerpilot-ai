@@ -171,6 +171,22 @@ not correctness. The keyword router's higher exact score is in-sample (its rules
 so the two aren't directly comparable. Latency per routing call: median about 5 s, range 2.5–28 s (the
 slowest produced 1,286 output tokens, likely reasoning); about 540 input tokens per call.
 
+**Phase 8 additions, 2026-12-06.** Four career-intelligence requests were added (28 items). Before any rule
+change the keyword router missed three of them (milestone progress, "which technologies do postings ask
+for", "compare my skills with what the posting needs"). General vocabulary for the new scope (milestones,
+"my plan", skills/technologies near ask for/need/require) was then added: **exact 0.964, precision 1.000,
+recall 0.967.** In-sample, like the rest of this table. The model router has not been re-run on the 28.
+
+## Skill gaps and roadmaps (Phase 8)
+
+No ranking benchmark yet: gap rankings would need labels from people who hire for these roles, and labels
+written by the developer would only measure agreement with the developer. What is tested instead
+(`tests/test_career_intel.py`) are properties that must hold: market counts are exact on a seeded set;
+small samples are flagged; trends appear only with two full windows; "not mentioned" is never reported as
+"missing"; gaps are ordered by importance × gap factor; roadmap resources come only from the curated list;
+AI-written milestones that promise outcomes, use percentages, drop their skills or name skills outside the
+plan are replaced by template text. A live check on the 4,404 collected postings is pending.
+
 ## RAG retrieval and faithfulness
 
 `python -m app.evaluation.rag [--k 4] [--answers]` (needs the database). Dataset `rag_relevance.json`: the

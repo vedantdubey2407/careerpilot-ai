@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -100,7 +100,9 @@ class LearningRoadmap(UUIDPk, Timestamps, Base):
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     target_role: Mapped[str] = mapped_column(String(200), nullable=False)
     deadline: Mapped[date | None] = mapped_column(Date)
-    status: Mapped[str] = mapped_column(String(30), default="active", nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="active", nullable=False)  # active|archived|completed
+    weekly_hours: Mapped[float | None] = mapped_column(Float)
+    generated_by: Mapped[str] = mapped_column(String(20), default="template", nullable=False)  # template|ai|ai+template
     basis: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)  # skill-gap snapshot used
 
     milestones: Mapped[list[LearningMilestone]] = relationship(
@@ -121,6 +123,10 @@ class LearningMilestone(UUIDPk, Timestamps, Base):
     resources: Mapped[list[dict]] = mapped_column(JSONB, default=list, nullable=False)
     project: Mapped[str | None] = mapped_column(Text)
     estimated_hours: Mapped[float | None] = mapped_column(Float)
+    skills: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)  # canonical skill names
+    target_date: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    user_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[MilestoneStatus] = mapped_column(
         Enum(MilestoneStatus, name="milestone_status"), default=MilestoneStatus.not_started, nullable=False
     )
@@ -137,6 +143,7 @@ class LearningProgress(UUIDPk, Timestamps, Base):
     milestone_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("learning_milestones.id", ondelete="CASCADE")
     )
+    __table_args__ = (Index("ix_learning_progress_milestone", "milestone_id"),)
     status: Mapped[MilestoneStatus] = mapped_column(
         Enum(MilestoneStatus, name="milestone_status", create_type=False), nullable=False
     )

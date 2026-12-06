@@ -77,6 +77,16 @@ function Skills({ job }: { job: JobDetail }) {
         plain={o ? [] : job.preferred_skills}
       />
       <SkillBlock title="Also mentioned" matched={[]} missing={[]} plain={job.mentioned_skills} />
+      {o && (o.required_not_in_profile.length > 0 || o.preferred_not_in_profile.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/skills?job=${job.id}`}>Rank these gaps</Link>
+          </Button>
+          <Button asChild size="sm" variant="ghost">
+            <Link href={`/roadmap?new=1&job=${job.id}`}>Plan for this posting</Link>
+          </Button>
+        </div>
+      )}
       {job.description_is_snippet && (
         <p className="text-xs text-muted-foreground">
           {job.attribution} only provides part of the description, so some skills may be missing here. Open the original

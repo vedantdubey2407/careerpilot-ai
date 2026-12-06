@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { SkillsView } from "@/components/career/skills-view";
 
 export const metadata: Metadata = { title: "Skill gaps" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/skills")!} />;
+  return (
+    <Suspense>
+      <SkillsView />
+    </Suspense>
+  );
 }

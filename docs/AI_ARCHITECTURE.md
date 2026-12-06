@@ -297,6 +297,22 @@ so history is kept. Users can edit (marked `user_edited`; later extractions belo
 overwrite it), delete a fact with its history, or delete everything. Remembered job preferences are merged
 into matching (noted in the generation notes). With consent off, nothing is extracted or used.
 
+## Career intelligence (Phase 8, `services/career/`)
+
+- **Market** (`market.py`): aggregates `job_skills` over the visible postings, cached in-process and
+  invalidated by a cheap fingerprint of the jobs table. Every figure is a count with its sample; below 20
+  postings results are flagged; trends need 30+ postings in each of two 28-day windows.
+- **Skill gaps** (`skill_gap.py`, `skillgap-v1`): requirements from the curated role baseline blended with
+  measured demand (only when the sample is sufficient), or from one posting. Evidence comes from
+  `candidate_skills`, project/role usage and the user's own statements; "not on the resume" and "doesn't
+  have it" are separate statuses. Deterministic, no LLM.
+- **Roadmaps** (`roadmap.py`): deterministic plan (selection, order, hours, schedule, curated docs), with an
+  optional LLM pass over wording only. The LLM sees the milestone skills, the user's listed skills and
+  project names (as an untrusted block); each milestone's text is validated and replaced by the template
+  on failure. Nothing the LLM writes can change which skills, how many hours or which links.
+- **Agent tools**: `analyze_skill_gaps`, `get_market_insights`, `generate_learning_roadmap`,
+  `get_my_roadmap`. The tool version of roadmap generation skips the wording pass to keep answers fast.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so

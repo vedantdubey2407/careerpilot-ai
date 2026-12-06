@@ -82,10 +82,23 @@ AGENTS: dict[str, AgentSpec] = {
         AgentSpec(
             "skill_gap",
             "Skill Gap Agent",
-            "Which skills the user is missing for a job or across their matches, and what to learn first.",
-            "You analyse skill gaps. Use compare_candidate_skills for one posting and prioritize_skill_gaps across "
-            "matches. 'Missing' means not on the user's profile, not that they lack the skill: say that.",
-            ("compare_candidate_skills", "prioritize_skill_gaps", "get_candidate_profile", "extract_skills"),
+            "Skill gaps for a target role or a job, which skills are in demand in collected postings, and "
+            "learning roadmaps (creating one, or progress on the current one).",
+            "You analyse skill gaps and plan learning. Use analyze_skill_gaps for a role or one posting, "
+            "prioritize_skill_gaps across the user's matches, get_market_insights for demand questions, "
+            "generate_learning_roadmap only when they ask for a plan or roadmap, and get_my_roadmap for progress. "
+            "'Not mentioned' means not on their resume, not that they lack the skill: say that. Quote sample sizes "
+            "for market figures and never call them the whole market. Never promise a job or give a readiness "
+            "percentage.",
+            (
+                "analyze_skill_gaps",
+                "compare_candidate_skills",
+                "prioritize_skill_gaps",
+                "get_market_insights",
+                "generate_learning_roadmap",
+                "get_my_roadmap",
+                "get_candidate_profile",
+            ),
             "Comparing skills",
         ),
         AgentSpec(
@@ -95,7 +108,14 @@ AGENTS: dict[str, AgentSpec] = {
             "the user's profile.",
             "You coach. Ground advice in get_candidate_profile, get_remembered_preferences and search_my_documents. "
             "Separate facts about the user from your suggestions.",
-            ("get_candidate_profile", "get_remembered_preferences", "search_my_documents", "rank_job_opportunities"),
+            (
+                "get_candidate_profile",
+                "get_remembered_preferences",
+                "search_my_documents",
+                "rank_job_opportunities",
+                "get_my_roadmap",
+                "get_market_insights",
+            ),
             "Looking at your profile",
         ),
         AgentSpec(
@@ -136,6 +156,13 @@ def _summarise_artifact(a: dict) -> str:
         return f"{len(a.get('items', []))} passages"
     if t == "resume_analysis" and not a.get("empty"):
         return f"score {a.get('overall_score')}"
+    if t == "skill_gaps":
+        return f"{len(a.get('gaps', []))} gaps ranked"
+    if t == "market":
+        return f"{a.get('sample_size', 0)} postings"
+    if t == "roadmap":
+        p = a.get("progress", {})
+        return f"{p.get('completed', 0)} of {p.get('milestones', 0)} milestones done"
     if t == "skill_gap":
         n = len(a.get("missing_required", []))
         return f"{n} required skill{'' if n == 1 else 's'} not on your profile"

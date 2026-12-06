@@ -28,6 +28,7 @@ from app.integrations.llm.client import LLMError
 from app.models import Job, Recommendation, Resume, ResumeVersion
 from app.models.enums import FeedbackType, SkillImportance
 from app.repositories.resume_repository import CandidateRepository
+from app.services.career import market, roadmap, skill_gap
 from app.services.jobs.presenter import to_card, user_skill_names
 from app.services.jobs.query_parser import parse_query
 from app.services.jobs.search import hybrid_search
@@ -395,6 +396,178 @@ async def prioritize_skill_gaps(config: RunnableConfig, top_n: int = 15) -> tupl
     }
 
 
+@tool(response_format="content_and_artifact")
+async def analyze_skill_gaps(
+    config: RunnableConfig,
+    target_role: str | None = None,
+    job_id: str | None = None,
+    location: str | None = None,
+) -> tuple[str, Artifact]:
+    """Skill gap analysis for a target role (default: the user's first target role) or one posting (job_id).
+    Ranks gaps by importance using a curated role baseline plus demand across collected postings, and says
+    how many postings that is. Statuses: 'not_mentioned' = not on their resume (they may still have it),
+    'missing' = they said they don't have it, 'needs_improvement' = their own assessment."""
+    uid = _uid(config)
+    jid = _parse_uuid(job_id) if job_id else None
+    if job_id and jid is None:
+        return f"'{job_id}' is not a job id.", {"type": "error"}
+    try:
+        async with get_sessionmaker()() as db:
+            res = await skill_gap.analyze(db, uid, role=target_role, job_id=jid, location=location)
+    except AppError as exc:
+        return exc.message, {"type": "error"}
+    b = res["basis"]
+    gaps = [
+        {
+            "rank": g["rank"],
+            "skill": g["display"],
+            "status": g["status_label"],
+            "priority": g["priority_label"],
+            "why": g["reasons"][:2],
+            "hours": g["estimated_hours"],
+        }
+        for g in res["gaps"][:8]
+    ]
+    target = f"{b['job']['title']} at {b['job']['company']}" if b["mode"] == "job" else b["role"]
+    data = {
+        "target": target,
+        "market_sample": (b.get("market") or {}).get("sample_size"),
+        "caveat": (b.get("market") or {}).get("caveat"),
+        "summary": res["summary"],
+        "top_gaps": gaps,
+        "on_profile": [s["display"] for s in res["strengths"][:12]],
+        "note": res["note"],
+    }
+    if not res["profile_available"]:
+        data["note"] = "No resume yet, so we can list what the role needs but not compare."
+    return json.dumps(data), {
+        "type": "skill_gaps",
+        "target": target,
+        "mode": b["mode"],
+        "market": b.get("market"),
+        "summary": res["summary"],
+        "gaps": gaps,
+        "strengths": data["on_profile"],
+        "href": "/skills" + (f"?job={jid}" if jid else f"?role={target}" if target else ""),
+    }
+
+
+@tool(response_format="content_and_artifact")
+async def get_market_insights(
+    config: RunnableConfig, role: str | None = None, location: str | None = None
+) -> tuple[str, Artifact]:
+    """Most requested skills, common skill combinations, locations and remote share across the job postings
+    collected here, filtered by role and/or location. Always quote the sample size; it is not the whole market."""
+    _uid(config)
+    async with get_sessionmaker()() as db:
+        m = await market.insights(db, role, location)
+    data = {
+        "role": m["role"],
+        "location": m["location"],
+        "sample_size": m["sample_size"],
+        "enough_data": m["sufficient"],
+        "caveat": m["caveat"],
+        "top_skills": [
+            {"skill": s["display"], "postings": s["postings"], "share": s["share"]} for s in m["skills"][:12]
+        ],
+        "combinations": m["combinations"][:5],
+        "locations": m["locations"][:5],
+        "work_modes": m["work_modes"],
+        "trends": m["trends"] if m["trends"]["available"] else {"available": False, "reason": m["trends"]["reason"]},
+    }
+    return json.dumps(data), {"type": "market", **data}
+
+
+def _roadmap_card(rm_dict: dict) -> Artifact:
+    return {
+        "type": "roadmap",
+        "id": rm_dict["id"],
+        "title": rm_dict["title"],
+        "target_role": rm_dict["target_role"],
+        "progress": rm_dict["progress"],
+        "milestones": [
+            {"title": m["title"], "status": m["status"], "hours": m["estimated_hours"], "due": m["target_date"]}
+            for m in rm_dict["milestones"]
+        ],
+        "warnings": rm_dict["basis"].get("warnings", []),
+        "href": f"/roadmap?id={rm_dict['id']}",
+    }
+
+
+@tool(response_format="content_and_artifact")
+async def generate_learning_roadmap(
+    config: RunnableConfig,
+    target_role: str | None = None,
+    job_id: str | None = None,
+    weekly_hours: float | None = None,
+    deadline: str | None = None,
+) -> tuple[str, Artifact]:
+    """Create a learning roadmap from the user's top skill gaps for a role or one posting: ordered
+    milestones with topics, a practice project, official docs and rough hour estimates. weekly_hours and
+    deadline (YYYY-MM-DD) set the schedule. Only call this when the user asks for a plan or roadmap."""
+    from datetime import date as _date
+
+    uid = _uid(config)
+    jid = _parse_uuid(job_id) if job_id else None
+    try:
+        due = _date.fromisoformat(deadline) if deadline else None
+    except ValueError:
+        return f"'{deadline}' is not a date (use YYYY-MM-DD).", {"type": "error"}
+    try:
+        async with get_sessionmaker()() as db:
+            rm = await roadmap.generate(
+                db,
+                uid,
+                role=target_role,
+                job_id=jid,
+                deadline=due,
+                weekly_hours=weekly_hours if weekly_hours and 0 < weekly_hours <= 80 else None,
+                use_ai=False,  # the assistant's own answer is the AI step; keep this fast and deterministic
+            )
+            out = roadmap.serialize(rm)
+    except AppError as exc:
+        return exc.message, {"type": "error"}
+    card = _roadmap_card(out)
+    data = {
+        "created": True,
+        "title": out["title"],
+        "milestones": [
+            {
+                "title": m["title"],
+                "skills": [s["display"] for s in m["skills"]],
+                "hours": m["estimated_hours"],
+                "due": m["target_date"],
+            }
+            for m in out["milestones"]
+        ],
+        "total_hours": out["progress"]["hours_total"],
+        "warnings": card["warnings"],
+        "note": "Saved to the Roadmap page, where the user can edit, reorder and tick off milestones. "
+        "Hours are rough estimates.",
+    }
+    return json.dumps(data), card
+
+
+@tool(response_format="content_and_artifact")
+async def get_my_roadmap(config: RunnableConfig) -> tuple[str, Artifact]:
+    """The user's current learning roadmap and progress (milestones completed, hours, what's next, overdue)."""
+    uid = _uid(config)
+    async with get_sessionmaker()() as db:
+        items = await roadmap.list_for_user(db, uid)
+        if not items:
+            return "The user has no roadmap yet.", {"type": "error"}
+        out = roadmap.serialize(items[0])
+    card = _roadmap_card(out)
+    data = {
+        "title": out["title"],
+        "status": out["status"],
+        "progress": out["progress"],
+        "milestones": card["milestones"],
+        "deadline": out["deadline"],
+    }
+    return json.dumps(data), card
+
+
 # ====================================================================== career coach agent
 @tool(response_format="content_and_artifact")
 async def search_my_documents(
@@ -472,6 +645,10 @@ TOOLS: dict[str, BaseTool] = {
         explain_job_match,
         compare_candidate_skills,
         prioritize_skill_gaps,
+        analyze_skill_gaps,
+        get_market_insights,
+        generate_learning_roadmap,
+        get_my_roadmap,
         search_my_documents,
         get_remembered_preferences,
         get_application_history,

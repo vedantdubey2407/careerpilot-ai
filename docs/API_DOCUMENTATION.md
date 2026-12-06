@@ -89,6 +89,22 @@ your resume/profile", not "you lack this skill". It's `null` until you have skil
 | GET | `/career/conversations/{id}` | Messages with their `meta` (cards, sources, citations, agents, pending approval). Never chain-of-thought |
 | DELETE | `/career/conversations/{id}` | Deletes the conversation and its checkpoints; memories stay |
 
+## Career intelligence
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/career/roles?location=` | Your target roles plus the six baseline roles, each with how many collected postings match |
+| GET | `/career/skill-gaps?role=&job_id=&location=` | Role (default: your first target role) or one posting. `requirements[]`, ranked `gaps[]`, `strengths[]`, `summary` (counts only), `basis` (method, market sample size, date window, sources, caveat). Statuses: `strong`, `intermediate`, `needs_improvement`, `not_assessed`, `missing`, `not_mentioned`. 400 `no_target_role`, 404 unknown job |
+| PUT | `/career/skills/status` | `{skill, status: have\|strong\|intermediate\|needs_improvement\|lack\|clear}` |
+| GET | `/career/market?role=&location=` | `sample_size`, `sufficient` (≥20), `skills[]` (postings, share, required_postings), `combinations`, `locations`, `work_modes`, `trends` (or the reason there are none), `caveat` |
+| GET | `/career/roadmap` | Your roadmaps (active first) with milestones and `progress` (milestones and hours, overdue). No readiness percentage |
+| POST | `/career/roadmap` | `{role? \| job_id?, location?, weekly_hours?, deadline?, max_skills?, skills?}` → 201 roadmap. 400 `no_profile`, `no_gaps`, `bad_deadline`. AI rate limit |
+| GET/PATCH/DELETE | `/career/roadmap/{id}` | PATCH `{title?, deadline?, weekly_hours?, status?}`; pace changes reschedule unfinished milestones |
+| GET | `/career/roadmap/{id}/reassess` | Fresh gap analysis vs the plan: planned skills now on your profile, new important gaps. Changes nothing |
+| POST | `/career/roadmap/{id}/milestones` | `{title? \| skill?, …, after_id?}` |
+| PATCH/DELETE | `/career/roadmap/{id}/milestones/{mid}` | PATCH any of title, objective, topics, project, estimated_hours, target_date, notes, resources, `status` (+ `progress_note`); completion is logged |
+| PUT | `/career/roadmap/{id}/order` | `{ids}`: every milestone id exactly once |
+
 ## Memory
 | Method | Path | Notes |
 |---|---|---|

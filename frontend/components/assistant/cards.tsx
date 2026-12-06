@@ -155,6 +155,85 @@ export function ResultCard({ card }: { card: Card }) {
           </ol>
         </Shell>
       );
+    case "skill_gaps":
+      return (
+        <Shell
+          title={`Skill gaps for ${card.target}`}
+          subtitle={
+            card.market && card.market.sample_size
+              ? `Weighed against ${card.market.sample_size} collected postings`
+              : undefined
+          }
+          href={card.href}
+          hrefLabel="Open skill gaps"
+        >
+          {card.gaps.length === 0 ? (
+            <p className="text-muted-foreground">No gaps found.</p>
+          ) : (
+            <ol className="space-y-1">
+              {card.gaps.slice(0, 6).map((g) => (
+                <li key={g.skill} className="flex items-baseline justify-between gap-3">
+                  <span>
+                    <span className="tabular mr-1.5 text-muted-foreground">{g.rank}.</span>
+                    {g.skill} <span className="text-xs text-muted-foreground">· {g.status}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{g.priority} priority</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {card.summary.high_importance_on_profile} of {card.summary.high_importance} high-importance skills are on
+            your profile.
+          </p>
+        </Shell>
+      );
+    case "market":
+      return (
+        <Shell
+          title={`Most requested skills${card.role ? ` for ${card.role}` : ""}${card.location ? ` (${card.location})` : ""}`}
+          subtitle={`${card.sample_size} collected postings`}
+          href={`/skills${card.role ? `?role=${encodeURIComponent(card.role)}` : ""}`}
+          hrefLabel="See all"
+        >
+          <ul className="space-y-0.5">
+            {card.top_skills.slice(0, 6).map((s) => (
+              <li key={s.skill} className="flex justify-between gap-3">
+                <span>{s.skill}</span>
+                <span className="tabular text-xs text-muted-foreground">
+                  {s.postings} of {card.sample_size}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className={cn("mt-2 text-xs", card.enough_data ? "text-muted-foreground" : "text-foreground")}>
+            {card.caveat}
+          </p>
+        </Shell>
+      );
+    case "roadmap":
+      return (
+        <Shell
+          title={card.title}
+          subtitle={`${card.progress.completed} of ${card.progress.milestones} milestones done · about ${card.progress.hours_total} hours`}
+          href={card.href}
+          hrefLabel="Open roadmap"
+        >
+          <ol className="list-decimal space-y-0.5 pl-5">
+            {card.milestones.slice(0, 7).map((m) => (
+              <li key={m.title} className={cn(m.status === "completed" && "text-muted-foreground")}>
+                {m.title}
+                {m.status === "completed" && " ✓"}
+              </li>
+            ))}
+          </ol>
+          {card.warnings.map((w) => (
+            <p key={w} className="mt-2 text-xs">
+              {w}
+            </p>
+          ))}
+        </Shell>
+      );
     case "resume_analysis":
       return (
         <Shell title="Resume review" href="/resume" hrefLabel="Open resume">

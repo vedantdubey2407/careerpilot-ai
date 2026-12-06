@@ -27,7 +27,9 @@ FIRST_TOOL = {
     "Skill Gap Agent": lambda task, ids: (
         {"name": "compare_candidate_skills", "args": {"job_id": ids[0]}}
         if ids
-        else {"name": "prioritize_skill_gaps", "args": {}}
+        else {"name": "generate_learning_roadmap", "args": {"weekly_hours": 8}}
+        if re.search(r"\b(roadmap|plan)\b", task, re.I)
+        else {"name": "analyze_skill_gaps", "args": {}}
     ),
     "Career Coach Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
     "Interview Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
@@ -67,6 +69,25 @@ def respond(body: dict) -> dict:
             else []
         )
         return {"content": json.dumps({"memories": mem})}
+    if "You write learning roadmaps" in sys:
+        ids = re.findall(r"id (\d+): skills \[([^\]]+)\]", msgs[-1]["content"])
+        return {
+            "content": json.dumps(
+                {
+                    "title": "Your learning roadmap",
+                    "milestones": [
+                        {
+                            "id": int(i),
+                            "title": f"Practise {skills}",
+                            "objective": f"Use {skills} in a small, working project.",
+                            "topics": ["Core concepts", "A worked example"],
+                            "project": f"Build a small project that uses {skills} and write down what you learned.",
+                        }
+                        for i, skills in ids
+                    ],
+                }
+            )
+        }
     if "You are CareerPilot, a careers assistant" in sys:
         prompt = msgs[-1]["content"]
         has_sources = "[S1]" in prompt

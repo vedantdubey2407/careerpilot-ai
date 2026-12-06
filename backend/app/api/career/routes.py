@@ -45,7 +45,7 @@ NEXT_STEPS = {
     "matching": {"label": "Open your matches", "href": "/recommendations"},
     "resume": {"label": "Open your resume", "href": "/resume"},
     "application": {"label": "See saved and applied jobs", "href": "/recommendations"},
-    "skill_gap": {"label": "Compare with your matches", "href": "/recommendations"},
+    "skill_gap": {"label": "Open skill gaps", "href": "/skills"},
 }
 
 

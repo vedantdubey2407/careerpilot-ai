@@ -45,6 +45,14 @@ erDiagram
   `checkpoint_migrations`) are created by `AsyncPostgresSaver.setup()` at startup and excluded from Alembic
   autogenerate (`alembic/env.py`).
 
+## Migration 0004 (Phase 8)
+
+- `user_profiles.lacking_skills` (JSONB): skills the user says they don't have, kept out of
+  `candidate_skills` so "lacks X" can never be read as "has X".
+- `learning_roadmaps.weekly_hours`, `generated_by` (template | ai | ai+template).
+- `learning_milestones.skills` (canonical names), `target_date`, `notes`, `user_edited`.
+- Index `ix_learning_progress_milestone`.
+
 ## Notable design choices
 
 | Table | Notes |

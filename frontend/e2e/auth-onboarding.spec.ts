@@ -80,7 +80,7 @@ test("settings changes persist and planned pages are labelled", async ({ page })
   await page.reload();
   await expect(page.getByLabel("Headline")).toHaveValue("Final-year AI/ML student");
 
-  await page.getByRole("link", { name: /Skill gaps/ }).click();
-  await expect(page).toHaveURL(/\/skills$/);
+  await page.getByRole("link", { name: /Mock interviews/ }).click();
+  await expect(page).toHaveURL(/\/interviews$/);
   await expect(page.getByText("This part of CareerPilot isn't available yet.")).toBeVisible();
 });

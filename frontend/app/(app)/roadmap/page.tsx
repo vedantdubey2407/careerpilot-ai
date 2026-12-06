@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { RoadmapView } from "@/components/career/roadmap-view";
 
 export const metadata: Metadata = { title: "Roadmap" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/roadmap")!} />;
+  return (
+    <Suspense>
+      <RoadmapView />
+    </Suspense>
+  );
 }

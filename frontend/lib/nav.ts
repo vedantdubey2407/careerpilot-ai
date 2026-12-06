@@ -59,16 +59,14 @@ export const NAV: NavItem[] = [
     href: "/skills",
     label: "Skill gaps",
     icon: Sparkles,
-    live: false,
-    phase: 8,
+    live: true,
     description: "See which required skills your resume shows, which it doesn't mention, and which to learn first.",
   },
   {
     href: "/roadmap",
     label: "Roadmap",
     icon: Route,
-    live: false,
-    phase: 8,
+    live: true,
     description: "A learning plan with milestones and projects you can edit and tick off.",
   },
   {

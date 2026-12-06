@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-05. Current phase: **Phase 7 (agents, RAG, memory, streaming) done and verified with a scripted model; real-LLM evaluation pending. Next: Phase 8 (skill gaps, roadmaps, market insights).**
+Last updated: 2026-12-06. Current phase: **Phase 8 (skill gaps, roadmaps, market insights) done and verified offline; check against live postings pending. Next: Phase 9 (interviews, application tracker, documents).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -16,8 +16,8 @@ as done unless it was run.
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
 | 6 | Recommendation engine, explanations, feedback | ✅ Done (real-model eval done; live-postings check pending) |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (verified with a scripted model; real-LLM evals pending) |
-| 8 | Skill gaps, roadmaps, market insights | ⏳ Next |
-| 9 | Interviews, application tracker, document generation | ⬜ |
+| 8 | Skill gaps, roadmaps, market insights | ✅ Done (verified offline; live-postings check pending) |
+| 9 | Interviews, application tracker, document generation | ⏳ Next |
 | 10 | Analytics, observability, advanced features | ⬜ |
 | 11 | QA: Playwright E2E, full CI | ⬜ |
 | 12 | Deployment docs, evaluation reports | ⬜ |
@@ -339,14 +339,70 @@ tool-calling model) and run both, then record the results here and in docs/EVALU
 **Not built in Phase 7:** uploading other career documents for RAG, shared learning/interview knowledge
 bases, an LLM judge for faithfulness.
 
-## Next steps (Phase 8: career intelligence)
+## Phase 8 — verified (offline)
 
-1. Skill gap analysis per target role and per job: required competencies, evidence from the resume,
-   missing vs "not mentioned", ranked by importance and demand across postings (where data is sufficient).
-2. Learning roadmaps: objectives, topics, practical projects, estimated effort, milestones; user-editable,
-   with progress tracking (`roadmaps`, `roadmap_milestones` tables exist). No job-readiness percentages.
-3. Market insights from ingested postings: most requested skills per role/location, with sample sizes.
-4. Skill Gaps and Roadmap pages; assistant tools for both.
+**Built**
+- `services/career/market.py`: market insights over the postings collected here (active, non-duplicate,
+  demo only when enabled). Role filter = known role name and specific aliases as whole words in the title
+  (generic "software engineer" excluded) or, for other roles, every meaningful word of the role; location
+  filter handles Bengaluru/Bangalore etc., countries and "remote". Returns counts as "k of n postings",
+  required counts, top skill pairs, cities, work modes, sources and date window. Below 20 postings the
+  numbers are shown but flagged as anecdotal. Trends compare two 28-day windows (closed postings
+  included) and are only reported when each window has 30+ postings; otherwise the reason is returned.
+- `services/career/skill_gap.py` (`skillgap-v1`): requirements for a role = curated baseline (core 1.0,
+  common 0.6) blended 50/50 with demand when the sample is sufficient, plus market-only skills above 10%
+  share; for a job = its required/preferred/mentioned skills (1.0/0.6/0.3). Statuses: strong,
+  intermediate, needs improvement (user's own level), not assessed (on profile, level unknown, with why:
+  project/role, skills list, added by you), missing (user said they don't have it), **not mentioned**
+  (not on the resume; explicitly "doesn't mean you lack it"). Gaps ranked by importance × gap factor
+  (needs improvement 0.6), with priority labels, practice exercise and rough hours. Counts only; no
+  readiness percentage.
+- Self-assessment (`PUT /career/skills/status`): have / strong / intermediate / needs improvement /
+  lack / clear. "Lack" is stored in `user_profiles.lacking_skills`, never as a candidate skill, so it
+  can't be read as "has it". Clearing undoes only what this control did (a resume skill goes back to
+  its resume form).
+- `services/career/roadmap.py`: structure is deterministic (top gaps, ordered foundations → languages →
+  data → frameworks → ML → tools → deployment, capstone at the end, hours from the catalog, schedule
+  from hours/week or deadline with warnings). The AI only rewrites each milestone's wording; every
+  milestone is validated (schema, no promises/percentages, project must use its skills, no skills outside
+  the roadmap or the profile) and falls back to template text on failure; the reasons are stored in
+  `basis.ai_notes`. Resources are curated official docs only (`catalog.py`); unknown skills get a
+  named pointer without a URL. Editing, reorder, add/delete, status with completion log
+  (`learning_progress`), auto complete/reopen, rescheduling on pace change, and a reassessment that only
+  suggests changes.
+- Migration 0004; API under `/career` (see docs/API_DOCUMENTATION.md).
+- Assistant: `analyze_skill_gaps`, `get_market_insights`, `generate_learning_roadmap` (template wording,
+  to stay fast), `get_my_roadmap`; Skill Gap agent and Career Coach updated; keyword routes for
+  roadmap/market/milestone questions; cards for the new result types.
+- Frontend: live **Skill gaps** page (role/location pickers with posting counts, ranked gaps with
+  update menu, "already on your profile", market panel with sample sizes) and **Roadmap** page (create
+  form, progress as milestones and hours, schedule, editable/reorderable milestones, reassess, archive,
+  delete). Job detail links to "Rank these gaps" / "Plan for this posting".
+
+**Verified**
+- Backend: 242 tests pass (17 new in `tests/test_career_intel.py`: exact market counts and filters,
+  small-sample flag, trend windows, statuses and self-assessment round trips, job mode, schedule
+  warnings, banned wording, curated links, roadmap edit/complete/reorder/isolation, reassess, AI wording
+  validation with a faked model, AI failure fallback, assistant tools, routing).
+- Playwright: `e2e/career.spec.ts` (skill gaps, roadmap build/edit/reorder/tick-off, assistant-built
+  roadmap) against the real backend, demo dataset and the scripted model.
+- Routing dataset +4 career-intelligence items; keyword fallback exact-set 0.964 (the rules were extended
+  after seeing those items, so this is a regression check, not a held-out score).
+
+**Not verified yet:** market figures and gap rankings on the live posting set (4,404 postings on the
+owner's machine), and real-model roadmap wording. To check: open Skill gaps for your target role, then
+build a roadmap with the OpenRouter model set, and record what was rejected in `basis.ai_notes`.
+
+**Limitations:** hour estimates are curated rough figures, not measured; the role baseline covers six
+roles; trends need weeks of ingestion history before they appear; "lack" does not remove a skill that
+your resume lists from matching (the resume still claims it).
+
+## Next steps (Phase 9)
+
+1. Mock interviews: questions from the posting and resume, answer evaluation with a rubric, improved
+   answers.
+2. Application tracker (statuses, dates, notes) beyond saved/applied feedback.
+3. Document generation (cover letters, tailored summaries) grounded in the resume, never inventing facts.
 
 ## How to run what exists
 

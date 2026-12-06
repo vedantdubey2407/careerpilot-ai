@@ -59,6 +59,8 @@ class UserProfile(UUIDPk, Timestamps, Base):
     )
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     memory_consent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Canonical skill names the user says they don't have (distinct from "not on the resume").
+    lacking_skills: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="profile")
 

@@ -78,7 +78,12 @@ _KEYWORDS: list[tuple[str, str]] = [
     ("resume", r"\b(resume|cv|summary|bullet|rewrite|reword)\b"),
     ("job_discovery", r"\b(find|search|look(ing)? for|openings?|postings?|vacanc\w*|jobs?|internships?|roles?)\b"),
     ("matching", r"\b(match|matches|fit|fits|score|scored|rank|best (jobs|roles)|recommend\w*)\b"),
-    ("skill_gap", r"\b(missing|gap|gaps|lack|learn|upskill|what skills)\b"),
+    (
+        "skill_gap",
+        r"\b(missing|gap|gaps|lack|learn|learning (plan|path)|upskill|what skills|roadmap|study plan|in demand|"
+        r"most (requested|wanted|common|asked for)|market|milestones?|(my|the|learning|study) plan|"
+        r"(skills?|technolog\w+|tools?)\b.{0,40}\b(ask(ed)? for|needs?|needed|requires?|required|wants?))\b",
+    ),
     ("interview", r"\b(interviews?|mock|prepare me|prep)\b"),
     ("career_coach", r"\b(career|path|goal|strategy|next steps?|advice|should i|switch)\b"),
 ]
@@ -192,7 +197,10 @@ async def run_agent(state: CareerState, config: RunnableConfig) -> dict[str, Any
             "job",
             "match",
             "skill_gap",
+            "skill_gaps",
             "skill_priorities",
+            "market",
+            "roadmap",
             "resume_analysis",
             "rewrite",
             "applications",
