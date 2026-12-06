@@ -1,0 +1,15 @@
+{
+  "_notice": "Requests for the full assistant, labelled with the specialists that should run and the tools they should use (any one listed per specialist counts). Written by the developer; run against a temporary synthetic user. Small: a regression check, not a benchmark.",
+  "items": [
+    {"q": "Find Python backend internships in Bengaluru", "agents": ["job_discovery"], "tools": [["search_jobs"]]},
+    {"q": "What are my best job matches right now?", "agents": ["matching"], "tools": [["rank_job_opportunities"]]},
+    {"q": "Review my resume and tell me what to fix first", "agents": ["resume"], "tools": [["analyze_resume", "get_candidate_profile"]]},
+    {"q": "Which skills am I missing for backend developer roles?", "agents": ["skill_gap"], "tools": [["analyze_skill_gaps", "prioritize_skill_gaps"]]},
+    {"q": "Which skills are most requested in backend postings?", "agents": ["skill_gap"], "tools": [["get_market_insights", "analyze_skill_gaps"]]},
+    {"q": "Make me a learning roadmap for backend roles at 8 hours a week", "agents": ["skill_gap"], "tools": [["generate_learning_roadmap"]]},
+    {"q": "Find backend internships and explain which skills I'm missing for them", "agents": ["job_discovery", "skill_gap"], "tools": [["search_jobs"], ["compare_candidate_skills", "analyze_skill_gaps", "prioritize_skill_gaps"]]},
+    {"q": "Set up a short mock interview for a backend developer role", "agents": ["interview"], "tools": [["generate_mock_interview"]]},
+    {"q": "What's on my application tracker?", "agents": ["application"], "tools": [["get_application_history"]]},
+    {"q": "Should I focus on backend or ML roles given my profile?", "agents": ["career_coach"], "tools": [["get_candidate_profile", "get_remembered_preferences"]]}
+  ]
+}

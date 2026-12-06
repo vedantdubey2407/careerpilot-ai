@@ -1,0 +1,346 @@
+{
+  "_notice": "Synthetic resumes written for this evaluation: every person, college and company is invented, and the contact details use example.com and made-up numbers. Labels are what a correct parser should extract. Eight layouts: different headings, orders, date formats, single-line headers, numbered projects, no-experience and no-projects cases.",
+  "items": [
+    {
+      "id": "r1",
+      "text": "Priya Nair\npriya.nair.cs@example.com | +91 99001 23456 | Kochi, Kerala\ngithub.com/priyanair-dev\n\nEDUCATION\nWestbay College of Engineering, Kochi\nB.Tech in Computer Science, 2021 - 2025, CGPA 8.7\n\nEXPERIENCE\nSoftware Engineering Intern, Tidepool Systems (May 2024 - Jul 2024)\n- Built REST APIs in Node.js and Express backed by MongoDB.\n- Added Jest tests and a GitHub Actions pipeline.\n\nPROJECTS\nHostel Mess Tracker - React, Firebase\n- Web app used by students to rate daily meals.\nCode Review Bot - Python, OpenAI API\n- Comments on pull requests with style suggestions.\n\nSKILLS\nLanguages: JavaScript, TypeScript, Python, C++\nWeb: React, Node.js, Express.js, MongoDB, Firebase\nTools: Git, Jest, GitHub Actions, Postman",
+      "labels": {
+        "full_name": "Priya Nair",
+        "email": "priya.nair.cs@example.com",
+        "phone_digits": "919900123456",
+        "location": "Kochi",
+        "education": [
+          {
+            "institution": "Westbay College of Engineering",
+            "degree_prefix": "B.Tech",
+            "graduation_year": 2025
+          }
+        ],
+        "experience": [
+          {
+            "title": "Software Engineering Intern",
+            "company": "Tidepool Systems"
+          }
+        ],
+        "projects": [
+          "Hostel Mess Tracker",
+          "Code Review Bot"
+        ],
+        "skills": [
+          "javascript",
+          "typescript",
+          "python",
+          "c++",
+          "react",
+          "node.js",
+          "express.js",
+          "mongodb",
+          "firebase",
+          "git",
+          "jest",
+          "github actions",
+          "postman",
+          "openai api",
+          "rest apis"
+        ]
+      }
+    },
+    {
+      "id": "r2",
+      "text": "RAHUL VERMA\nData Science | Pune, Maharashtra\nEmail: rahul.verma.ds@example.com   Phone: 98220 45678\n\nProfile\nData science graduate with internship experience in demand forecasting.\n\nWork History\nData Analyst Intern — Greyfield Retail Analytics — Jan 2024 to Jun 2024\n  • Forecast weekly demand with XGBoost and pandas; reported results in Power BI.\nResearch Assistant — Riverside Institute of Technology — Aug 2023 to Dec 2023\n  • Cleaned survey data in R and built logistic regression models.\n\nEducation\nM.Sc. Data Science — Riverside Institute of Technology — 2024\nB.Sc. Statistics — Hillcrest Arts and Science College — 2022\n\nTechnical Skills\nPython, R, SQL, pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Power BI, Tableau, statistics\n\nProjects\nChurn Predictor: gradient boosting model for a telecom dataset (scikit-learn, XGBoost).\nAir Quality Dashboard: Streamlit dashboard over public sensor data.",
+      "labels": {
+        "full_name": "Rahul Verma",
+        "email": "rahul.verma.ds@example.com",
+        "phone_digits": "9822045678",
+        "location": "Pune",
+        "education": [
+          {
+            "institution": "Riverside Institute of Technology",
+            "degree_prefix": "M.Sc",
+            "graduation_year": 2024
+          },
+          {
+            "institution": "Hillcrest Arts and Science College",
+            "degree_prefix": "B.Sc",
+            "graduation_year": 2022
+          }
+        ],
+        "experience": [
+          {
+            "title": "Data Analyst Intern",
+            "company": "Greyfield Retail Analytics"
+          },
+          {
+            "title": "Research Assistant",
+            "company": "Riverside Institute of Technology"
+          }
+        ],
+        "projects": [
+          "Churn Predictor",
+          "Air Quality Dashboard"
+        ],
+        "skills": [
+          "python",
+          "r",
+          "sql",
+          "pandas",
+          "numpy",
+          "scikit-learn",
+          "xgboost",
+          "matplotlib",
+          "power bi",
+          "tableau",
+          "statistics",
+          "streamlit"
+        ]
+      }
+    },
+    {
+      "id": "r3",
+      "text": "Meera Krishnan\nChennai, Tamil Nadu · meera.k.ml@example.com · +91-94440-77821 · linkedin.com/in/meerak-ml\n\nSUMMARY\nMachine learning engineer with two years building computer vision systems.\n\nPROFESSIONAL EXPERIENCE\nMachine Learning Engineer\nLumen Vision Labs, Chennai | Jul 2023 – Present\n• Trained YOLO models in PyTorch for defect detection; deployed with ONNX and Docker.\n• Set up MLflow experiment tracking.\n\nGraduate Engineer Trainee\nCoastline Software Services | Aug 2022 – Jun 2023\n• Maintained Flask APIs and PostgreSQL databases.\n\nEDUCATION\nBay Valley University — B.E. Electronics and Communication — 2022\n\nSKILLS\nPython, PyTorch, TensorFlow, OpenCV, YOLO, ONNX, MLflow, Docker, Flask, PostgreSQL, Linux, Git\n\nCERTIFICATIONS\nDeep Learning Specialization (online course), 2021",
+      "labels": {
+        "full_name": "Meera Krishnan",
+        "email": "meera.k.ml@example.com",
+        "phone_digits": "919444077821",
+        "location": "Chennai",
+        "education": [
+          {
+            "institution": "Bay Valley University",
+            "degree_prefix": "B.E",
+            "graduation_year": 2022
+          }
+        ],
+        "experience": [
+          {
+            "title": "Machine Learning Engineer",
+            "company": "Lumen Vision Labs"
+          },
+          {
+            "title": "Graduate Engineer Trainee",
+            "company": "Coastline Software Services"
+          }
+        ],
+        "projects": [],
+        "skills": [
+          "python",
+          "pytorch",
+          "tensorflow",
+          "opencv",
+          "yolo",
+          "onnx",
+          "mlflow",
+          "docker",
+          "flask",
+          "postgresql",
+          "linux",
+          "git"
+        ]
+      }
+    },
+    {
+      "id": "r4",
+      "text": "Arjun Mehta | arjun.mehta.web@example.com | 9810034567 | New Delhi\n\nSkills: HTML, CSS, JavaScript, React, Next.js, Tailwind CSS, Node.js, Git, Figma, Vercel\n\nProjects\n1. Portfolio Builder (Next.js, Tailwind CSS) - drag-and-drop personal site generator deployed on Vercel.\n2. Expense Splitter (React, Node.js) - splits shared bills between friends.\n3. Weather Now (JavaScript) - weather app using a public API.\n\nEducation\nBachelor of Computer Applications (BCA), Northgate Institute of Management, New Delhi, 2025\n\nAchievements\nSecond place, college hackathon 2024.",
+      "labels": {
+        "full_name": "Arjun Mehta",
+        "email": "arjun.mehta.web@example.com",
+        "phone_digits": "9810034567",
+        "location": "New Delhi",
+        "education": [
+          {
+            "institution": "Northgate Institute of Management",
+            "degree_prefix": "Bachelor of Computer Applications",
+            "graduation_year": 2025
+          }
+        ],
+        "experience": [],
+        "projects": [
+          "Portfolio Builder",
+          "Expense Splitter",
+          "Weather Now"
+        ],
+        "skills": [
+          "html",
+          "css",
+          "javascript",
+          "react",
+          "next.js",
+          "tailwind css",
+          "node.js",
+          "git",
+          "figma",
+          "vercel"
+        ]
+      }
+    },
+    {
+      "id": "r5",
+      "text": "Sneha Kulkarni\nHyderabad | sneha.kulkarni.ops@example.com | +91 90000 11223\n\nExperience\nDevOps Engineer, Ironbridge Cloud Solutions, Hyderabad, March 2022 - Present\n- Run Kubernetes clusters on AWS (EKS); infrastructure as code with Terraform.\n- Built CI/CD with Jenkins and GitHub Actions; monitoring with Prometheus and Grafana.\nSystems Administrator, Northstar Hosting, Feb 2020 - Feb 2022\n- Linux servers, Bash automation, Nginx.\n\nEducation\nB.Tech, Information Technology, Lakeview Engineering College, 2019\n\nSkills\nAWS, Kubernetes, Docker, Terraform, Ansible, Jenkins, GitHub Actions, Prometheus, Grafana, Linux, Bash, Nginx, Python",
+      "labels": {
+        "full_name": "Sneha Kulkarni",
+        "email": "sneha.kulkarni.ops@example.com",
+        "phone_digits": "919000011223",
+        "location": "Hyderabad",
+        "education": [
+          {
+            "institution": "Lakeview Engineering College",
+            "degree_prefix": "B.Tech",
+            "graduation_year": 2019
+          }
+        ],
+        "experience": [
+          {
+            "title": "DevOps Engineer",
+            "company": "Ironbridge Cloud Solutions"
+          },
+          {
+            "title": "Systems Administrator",
+            "company": "Northstar Hosting"
+          }
+        ],
+        "projects": [],
+        "skills": [
+          "aws",
+          "kubernetes",
+          "docker",
+          "terraform",
+          "ansible",
+          "jenkins",
+          "github actions",
+          "prometheus",
+          "grafana",
+          "linux",
+          "bash",
+          "nginx",
+          "python",
+          "ci/cd"
+        ]
+      }
+    },
+    {
+      "id": "r6",
+      "text": "Karthik S\nBengaluru\nkarthik.s.backend@example.com\n+91 80123 45678\n\nOBJECTIVE\nBackend developer looking for a role working on high-traffic APIs.\n\nINTERNSHIPS\nBackend Developer Intern at Cobalt Pay (June 2024 - December 2024)\nWrote payment reconciliation jobs in Java with Spring Boot; Kafka consumers; MySQL.\n\nACADEMIC PROJECTS\nURL Shortener — Go, Redis — handles redirects with a Redis cache.\nLibrary Management System — Java, MySQL.\n\nEDUCATION\nGreenfield Institute of Technology, Bengaluru — B.E. Computer Science — 2025 — 7.9 CGPA\n\nTECHNICAL SKILLS\nJava, Spring Boot, Go, Kafka, Redis, MySQL, Docker, Git, data structures, algorithms",
+      "labels": {
+        "full_name": "Karthik S",
+        "email": "karthik.s.backend@example.com",
+        "phone_digits": "918012345678",
+        "location": "Bengaluru",
+        "education": [
+          {
+            "institution": "Greenfield Institute of Technology",
+            "degree_prefix": "B.E",
+            "graduation_year": 2025
+          }
+        ],
+        "experience": [
+          {
+            "title": "Backend Developer Intern",
+            "company": "Cobalt Pay"
+          }
+        ],
+        "projects": [
+          "URL Shortener",
+          "Library Management System"
+        ],
+        "skills": [
+          "java",
+          "spring boot",
+          "go",
+          "kafka",
+          "redis",
+          "mysql",
+          "docker",
+          "git",
+          "data structures",
+          "algorithms"
+        ]
+      }
+    },
+    {
+      "id": "r7",
+      "text": "Fatima Sheikh\nfatima.sheikh.ai@example.com\nMumbai, India\nPhone: +91 70450 99887\n\nEducation\nSeaview University, Mumbai\nMaster of Technology (M.Tech), Artificial Intelligence, 2023 - 2025\n\nSeaview University, Mumbai\nBachelor of Engineering (B.E.), Computer Engineering, 2019 - 2023\n\nExperience\nNLP Intern, Saffron Language Technologies — Jan 2025 - Apr 2025\nFine-tuned transformer models with Hugging Face for Hindi text classification; built a RAG prototype with LangChain and FAISS.\n\nProjects\nLegal Clause Finder — semantic search over contracts using embeddings and FAISS.\nSpeech Summary — Whisper transcripts summarised with an LLM.\n\nSkills\nPython, PyTorch, Hugging Face, LangChain, FAISS, RAG, NLP, large language models, SQL, Git",
+      "labels": {
+        "full_name": "Fatima Sheikh",
+        "email": "fatima.sheikh.ai@example.com",
+        "phone_digits": "917045099887",
+        "location": "Mumbai",
+        "education": [
+          {
+            "institution": "Seaview University",
+            "degree_prefix": "M.Tech",
+            "graduation_year": 2025
+          },
+          {
+            "institution": "Seaview University",
+            "degree_prefix": "B.E",
+            "graduation_year": 2023
+          }
+        ],
+        "experience": [
+          {
+            "title": "NLP Intern",
+            "company": "Saffron Language Technologies"
+          }
+        ],
+        "projects": [
+          "Legal Clause Finder",
+          "Speech Summary"
+        ],
+        "skills": [
+          "python",
+          "pytorch",
+          "hugging face",
+          "langchain",
+          "faiss",
+          "rag",
+          "natural language processing",
+          "large language models",
+          "sql",
+          "git",
+          "embeddings"
+        ]
+      }
+    },
+    {
+      "id": "r8",
+      "text": "Vikram Rao — Full Stack Developer\nMysuru, Karnataka | vikram.rao.fs@example.com | 94480 22334\n\nExperience\nFull Stack Developer, Orchard Learning Pvt Ltd, Mysuru (2023 – Present)\n• Built course pages in React and TypeScript with a Django REST backend on PostgreSQL.\n• Introduced Playwright end-to-end tests.\nJunior Web Developer, Pixelcraft Studio (2022 – 2023)\n• WordPress and PHP sites; jQuery front ends.\n\nEducation\nB.E. in Information Science, Chamundi College of Engineering, 2022\n\nSkills\nReact, TypeScript, JavaScript, Django, Python, PostgreSQL, PHP, jQuery, Playwright, Docker, Git",
+      "labels": {
+        "full_name": "Vikram Rao",
+        "email": "vikram.rao.fs@example.com",
+        "phone_digits": "9448022334",
+        "location": "Mysuru",
+        "education": [
+          {
+            "institution": "Chamundi College of Engineering",
+            "degree_prefix": "B.E",
+            "graduation_year": 2022
+          }
+        ],
+        "experience": [
+          {
+            "title": "Full Stack Developer",
+            "company": "Orchard Learning Pvt Ltd"
+          },
+          {
+            "title": "Junior Web Developer",
+            "company": "Pixelcraft Studio"
+          }
+        ],
+        "projects": [],
+        "skills": [
+          "react",
+          "typescript",
+          "javascript",
+          "django",
+          "python",
+          "postgresql",
+          "php",
+          "jquery",
+          "playwright",
+          "docker",
+          "git",
+          "rest apis"
+        ]
+      }
+    }
+  ]
+}

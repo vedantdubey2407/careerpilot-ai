@@ -28,6 +28,9 @@ This file lists implemented endpoints only.
 | POST | `/auth/logout` | `{refresh_token?}` | Revokes the token family |
 | GET | `/auth/me` | | Current user |
 
+Account deletion: `DELETE /auth/me` with `{password}` deletes the account and all its data (resume
+files, the assistant's conversation state, and every user-owned row). 401 `invalid_password` if wrong.
+
 ## Profile
 | Method | Path | Notes |
 |---|---|---|

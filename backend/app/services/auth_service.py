@@ -24,6 +24,9 @@ from app.core.security import (
 )
 from app.models import RefreshToken, User
 from app.repositories.user_repository import RefreshTokenRepository, UserRepository
+from app.utils.logging import get_logger
+
+log = get_logger(__name__)
 
 # Constant-time-ish defence against user enumeration via timing.
 _DUMMY_HASH = hash_password("dummy-password-for-timing-1")
@@ -52,6 +55,43 @@ class AuthService:
             await self.db.rollback()
             raise ConflictError("An account with this email already exists", code="email_taken") from exc
         return user
+
+    async def delete_account(self, user: User) -> None:
+        """Remove stored files and assistant state first (they live outside these tables), then the user row;
+        every user-owned table cascades from it."""
+        from sqlalchemy import select
+
+        from app.agents.runtime import delete_thread
+        from app.integrations.storage import get_storage
+        from app.models import CareerDocument, Conversation, Resume
+
+        storage = get_storage()
+        keys = [
+            *(await self.db.execute(select(Resume.storage_key).where(Resume.user_id == user.id))).scalars(),
+            *(
+                await self.db.execute(
+                    select(CareerDocument.storage_key).where(
+                        CareerDocument.user_id == user.id, CareerDocument.storage_key.is_not(None)
+                    )
+                )
+            ).scalars(),
+        ]
+        for key in keys:
+            try:
+                await storage.delete(key)
+            except Exception as exc:  # noqa: BLE001 - a missing file mustn't block deleting the account
+                log.warning("account_delete.file_failed", error=type(exc).__name__)
+        threads = (
+            await self.db.execute(select(Conversation.thread_id).where(Conversation.user_id == user.id))
+        ).scalars()
+        for t in threads:
+            try:
+                await delete_thread(t)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("account_delete.thread_failed", error=type(exc).__name__)
+        await self.db.delete(user)
+        await self.db.commit()
+        log.info("account_deleted")
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await self.users.get_by_email(email)

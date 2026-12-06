@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-06. Current phase: **Phase 10 (analytics, AI observability) done and verified offline. Next: Phase 11 (quality assurance).**
+Last updated: 2026-12-06. Current phase: **Phase 11 (quality assurance) done. Next: Phase 12 (deployment and documentation).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -19,8 +19,8 @@ as done unless it was run.
 | 8 | Skill gaps, roadmaps, market insights | ✅ Done (checked on live postings by the owner) |
 | 9 | Interviews, application tracker, document generation | ✅ Done (verified with a scripted model; real-model check pending) |
 | 10 | Analytics, observability, advanced features | ✅ Done (verified offline) |
-| 11 | QA: Playwright E2E, full CI | ⏳ Next (much already in place) |
-| 12 | Deployment docs, evaluation reports | ⬜ |
+| 11 | QA: Playwright E2E, full CI | ✅ Done |
+| 12 | Deployment docs, evaluation reports | ⏳ Next |
 
 ## Phase 2 — verified
 
@@ -511,12 +511,61 @@ view, conversion, match trend, skill demand, AI usage rows).
 **Limitations:** latency is per provider request, not end-to-end page time; cost is an estimate from the
 prices you configure; trends need weeks of use before they say much.
 
-## Next steps (Phase 11: quality assurance)
+## Phase 11 — quality assurance (verified)
 
-1. Fill test gaps (load/performance smoke test, security checks: auth on every route, rate limits, input
-   limits, upload validation, prompt-injection cases).
-2. Accessibility pass (keyboard-only run through each page, contrast in dark mode).
-3. CI: coverage report, dependency audit.
+**What runs on every push (CI)**
+- Backend: ruff lint + format, mypy, migrations up → down → up + `alembic check`, 270 tests with coverage
+  (83%; the job fails below 80%), `pip-audit` on runtime dependencies.
+- Frontend: `npm audit` (fails on high/critical), typecheck, lint, prettier, production build, and 31
+  Playwright tests against the real backend, the demo dataset and a scripted test model.
+- Docker: both production images build from their Dockerfiles; `docker compose config` validates.
+
+**Security**
+- Sign-in on every route: a test walks the whole OpenAPI schema and calls every non-public route without a
+  token (all 401). New routes are covered automatically.
+- Cross-user isolation: one user creates an application, roadmap, interview, document, resume and
+  conversation; another user gets 404 on every read, update, delete and export of them, and empty lists.
+- Account deletion (new, spec section 21): `DELETE /auth/me` with your password, and a "Delete account"
+  section in Settings. Removes resume files from storage and the assistant's saved conversation state,
+  then the user row; every user-owned table cascades. The test checks that no table with a `user_id`
+  column still has a row for the user, the file is gone, sign-in fails, and other users are untouched.
+- API security headers: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy`, and `Cache-Control: no-store` on API responses (personal data). The frontend
+  already sent its own.
+- Dependencies: no known vulnerabilities in Python packages. Next.js bundled an old PostCSS with advisories
+  (build-time only, our own CSS); pinned the fixed PostCSS with an npm override (0 vulnerabilities).
+- Already in place from earlier phases and still tested: Argon2 password hashing, refresh-token rotation in
+  an httpOnly cookie, rate limits, upload type/size validation, parameterised queries (SQLAlchemy), log
+  redaction, untrusted-document blocks for every prompt, approval before consequential actions, memory
+  consent and deletion.
+
+**Accessibility:** axe-core (WCAG 2.1 A/AA) on the sign-in pages and all 13 app pages, in light and dark
+mode; serious or critical issues fail the test. It found and we fixed: badge text contrast on the green
+and red tinted badges (new `moss-ink` / `rust-ink` text tokens), and links inside sentences told apart by
+colour only (now underlined). Automated checks don't replace a keyboard and screen-reader pass.
+
+**Evaluations added** (results in docs/EVALUATION.md)
+- Resume parsing (`python -m app.evaluation.resume_parsing [--model]`): 8 labelled synthetic resumes.
+  It found four parser bugs, all fixed with regression tests: "MBA" matched inside "Mumbai"; one-line
+  education entries kept the whole line as the institution; projects written one per line were merged;
+  a name followed by a title on the same line wasn't recognised.
+- Assistant workflows (`python -m app.evaluation.agents --delay 6`): 10 requests through the real
+  orchestrator as a temporary user; completion, routing, tool recall, tool errors, recovery, router
+  structured-output validity, latency, tokens. Verified with the scripted model only; it found one
+  keyword-router fault (a "should I…" question mentioning "roles" went to job search), fixed.
+- API performance (`python -m app.evaluation.performance`): with 4,014 postings, market insights, skill
+  gaps and analytics recomputed the same statistics on every request (56 / 85 / 149 ms median). Computed
+  statistics are now cached per role and location (not personal; reset when postings change):
+  6 / 10 / 20 ms.
+
+**Not verified yet:** the agent and resume evaluations with your real model, and the performance run on
+your machine's 4,404 real postings. Commands are in docs/EVALUATION.md.
+
+## Next steps (Phase 12: deployment and documentation)
+
+1. Deployment guide (environment, secrets, migrations, backups, scaling the worker, HTTPS).
+2. Final evaluation report with every recorded result, and a polished README.
+3. Architecture and user documentation review.
 
 ## How to run what exists
 

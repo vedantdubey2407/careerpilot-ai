@@ -12,6 +12,13 @@ from app.utils.logging import get_logger
 
 log = get_logger("http")
 
+SECURITY_HEADERS = {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+}
+
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
     """Attach a request id, log method/path/status/latency (never bodies)."""
@@ -24,6 +31,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         elapsed = (time.perf_counter() - start) * 1000
         response.headers["x-request-id"] = request_id
+        for k, v in SECURITY_HEADERS.items():
+            response.headers.setdefault(k, v)
+        if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+            response.headers["cache-control"] = "no-store"  # personal data: never cached by proxies or browsers
         log.info(
             "request",
             method=request.method,

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ChipGroup } from "@/components/common/chip-group";
@@ -15,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useProfile, useUpdatePreferences, useUpdateProfile } from "@/hooks/use-profile";
+import { ApiError } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth";
 import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, LOCATION_SUGGESTIONS, ROLE_SUGGESTIONS, WORK_MODES } from "@/lib/options";
 import type { EmploymentType, ExperienceLevel, ProfileResponse, WorkMode } from "@/types/api";
 
@@ -168,6 +171,67 @@ function PreferencesForm({ data }: { data: ProfileResponse }) {
   );
 }
 
+function DeleteAccount() {
+  const { deleteAccount } = useAuth();
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, setPending] = React.useState(false);
+  if (!open)
+    return (
+      <div>
+        <Button variant="outline" className="border-rust/50 text-rust hover:bg-rust/10" onClick={() => setOpen(true)}>
+          Delete my account
+        </Button>
+      </div>
+    );
+  return (
+    <form
+      className="space-y-3 rounded-lg border border-rust/40 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        setPending(true);
+        try {
+          await deleteAccount(password);
+          toast("Your account and all its data were deleted.");
+          router.replace("/login");
+        } catch (err) {
+          setError(err instanceof ApiError ? err.message : "Couldn't delete the account. Try again.");
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      <p className="text-sm">
+        This deletes your resumes and their files, profile, matches, applications, interviews, documents, roadmaps,
+        assistant conversations, memories and usage records. It can&apos;t be undone.
+      </p>
+      <Field id="delete-password" label="Your password" error={error ?? undefined}>
+        <Input
+          id="delete-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={!!error}
+          required
+        />
+      </Field>
+      <div className="flex gap-2">
+        <Button type="submit" className="bg-rust text-white hover:bg-rust/90" disabled={!password || pending}>
+          {pending && <Loader2 className="animate-spin" aria-hidden />}
+          Delete everything
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export default function SettingsPage() {
   const { data, isPending } = useProfile();
   return (
@@ -189,6 +253,12 @@ export default function SettingsPage() {
               description="Used to filter searches and to score location and preference fit."
             >
               <PreferencesForm data={data} />
+            </Section>
+            <Section
+              title="Delete account"
+              description="Remove your account and everything CareerPilot stores about you."
+            >
+              <DeleteAccount />
             </Section>
           </>
         )}

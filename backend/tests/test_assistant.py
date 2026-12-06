@@ -36,6 +36,7 @@ from tests.fixtures.resume_factory import build_pdf
         ("Look for remote data jobs and rank them for me", ["job_discovery", "matching"]),
         ("Is my CV good enough for ML roles?", ["resume"]),
         ("Should I switch to data science?", ["career_coach"]),
+        ("Should I focus on backend or ML roles given my profile?", ["career_coach"]),  # found by the agent eval
         ("hello", ["career_coach"]),
     ],
 )

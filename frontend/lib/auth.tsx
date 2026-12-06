@@ -14,6 +14,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, fullName?: string) => Promise<User>;
   logout: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -79,9 +80,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [qc]);
 
+  const deleteAccount = React.useCallback(
+    async (password: string) => {
+      await api("/auth/me", { method: "DELETE", body: { password } });
+      setAccessToken(null);
+      setUser(null);
+      setStatus("anonymous");
+      qc.clear();
+    },
+    [qc],
+  );
+
   const value = React.useMemo(
-    () => ({ status, user, login, register, logout }),
-    [status, user, login, register, logout],
+    () => ({ status, user, login, register, logout, deleteAccount }),
+    [status, user, login, register, logout, deleteAccount],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

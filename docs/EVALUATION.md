@@ -251,6 +251,53 @@ still ranks first for them, which is defensible since it is about an internship,
 both. "What salary does Google offer new graduates?" still retrieves loosely related chunks; the answer
 prompt's rule to say when sources don't answer covers that case.
 
+## Resume parsing (Phase 11)
+
+`python -m app.evaluation.resume_parsing [--model] [--delay 4]`. Dataset `resume_parsing.json`: 8 synthetic
+resumes (invented people, colleges and companies) with different layouts, labelled with what a correct parser
+should extract. Field accuracy for name, email, phone, location and education; precision/recall/F1 for
+experience (title + company), project names and canonical skills; schema validity.
+
+**Rules only, 2026-12-06.** First run: name 0.875, education degree 0.75, education year 0.938, projects
+recall 0.729, skills F1 0.95; everything else 1.0, schema validity 8/8. The misses were four general parser
+bugs (see DEVELOPMENT_STATUS, Phase 11), fixed with regression tests. After: every field 1.0 except skills
+(precision 0.975, recall 0.99, F1 0.981: "Django REST" isn't read as REST APIs). **In-sample:** the fixes were
+made after seeing these resumes, so the second run is optimistic. The scorer was also corrected to treat
+"Master of Technology" and "M.Tech" as the same degree and to pair two degrees from one college by year.
+Not yet run with the real model (`--model`).
+
+## Assistant workflows (Phase 11)
+
+`python -m app.evaluation.agents --delay 6`. Dataset `agent_workflows.json`: 10 requests labelled with the
+specialists that should run and the tools they should use. Each runs through the real orchestrator as a
+temporary synthetic user (deleted afterwards); results are read from `agent_traces`. Metrics: completion,
+routing exact-set, tool recall, tool-call errors, recovery after a failed step, router plans produced by the
+model (structured-output validity), seconds and tokens per request.
+
+**Scripted model only so far** (the CI test model, which routes with the keyword rules): 10/10 complete,
+routing 9/10, tool recall 0.9. That only shows the harness works; it says nothing about a real model. Its one
+miss exposed a keyword-router fault ("Should I focus on backend or ML roles…" went to job search because of
+the word "roles"), now fixed and tested. Owner to run with the configured OpenRouter model.
+
+## API performance (Phase 11)
+
+`python -m app.evaluation.performance [--n 20]`, in-process (app + database, no network), 20 calls per
+endpoint, temporary user. Run in the development container with **4,014 active postings** (14 demo + 4,000
+synthetic, removed afterwards), hashing embedder:
+
+| Endpoint | Median ms (before) | Median ms (after) | p95 ms (after) |
+|---|---|---|---|
+| Job search (hybrid) | 17.2 | 16.3 | 20.5 |
+| Matches list | 13.9 | 14.5 | 18.9 |
+| Skill gaps | 85.2 | 9.5 | 11.5 |
+| Market insights | 55.7 | 6.4 | 7.8 |
+| Analytics | 149.0 | 19.6 | 25.4 |
+| Application tracker | 4.3 | 3.1 | 4.1 |
+
+"After" caches computed market statistics per role and location (they're the same for every user, and reset
+when postings change). Cache effectiveness: first market request 154 ms, then 5.4 ms median (28x). One match
+refresh: about 0.4 s. These are development-container numbers; the owner's machine and real postings differ.
+
 ## Still to come
 
 Latency, token usage and completion rates from `agent_traces` (Phase 10).

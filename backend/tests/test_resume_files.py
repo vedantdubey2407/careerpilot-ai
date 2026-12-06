@@ -178,3 +178,48 @@ def test_rules_parser_never_invents_values():
     ]
     for v in filter(None, flat):
         assert v in text, v
+
+
+# ---------------------------------------------------------------- parser fixes found by the parsing evaluation
+def test_degree_abbreviations_need_word_boundaries():
+    from app.services.resume import heuristic_parser as h
+
+    [e] = h.parse_education(["Seaview University, Mumbai", "Master of Technology (M.Tech), AI, 2023 - 2025"])
+    assert e.degree == "Master of Technology" and e.location == "Mumbai" and e.graduation_year == 2025
+
+
+def test_one_line_education_keeps_only_the_institution():
+    from app.services.resume import heuristic_parser as h
+
+    a, b = h.parse_education(
+        ["M.Sc. Data Science — Riverside Institute of Technology — 2024", "B.Sc. Statistics — Hillcrest College — 2022"]
+    )
+    assert (a.institution, a.degree, a.graduation_year) == ("Riverside Institute of Technology", "M.Sc.", 2024)
+    assert b.institution == "Hillcrest College"
+
+
+def test_projects_written_one_per_line_are_separate():
+    from app.services.resume import heuristic_parser as h
+
+    names = [
+        p.name
+        for p in h.parse_projects(["Churn Predictor: boosting model.", "Air Quality Dashboard: Streamlit app."], [])
+    ]
+    assert names == ["Churn Predictor", "Air Quality Dashboard"]
+    numbered = h.parse_projects(
+        ["1. Portfolio Builder (Next.js) - site generator", "2. Expense Splitter (React) - bills"], []
+    )
+    assert [p.name for p in numbered] == ["Portfolio Builder", "Expense Splitter"]
+    # Ordinary achievement bullets under one project are not split.
+    one = h.parse_projects(
+        ["Job Tracker", "- Built REST APIs with FastAPI - deployed on Render", "- Added tests: 40 cases"], []
+    )
+    assert len(one) == 1 and len(one[0].bullets) == 2
+
+
+def test_name_with_title_and_inline_skills_heading():
+    from app.services.resume import heuristic_parser as h
+
+    r = h.parse("Vikram Rao — Full Stack Developer\nMysuru | v@example.com\n\nSkills: React, Django, PostgreSQL")
+    assert r.resume.full_name == "Vikram Rao"
+    assert {"React", "Django", "PostgreSQL"} <= set(r.resume.skills)

@@ -72,3 +72,14 @@ def test_routing_eval_keyword_floor():
     row = next(line for line in report.splitlines() if line.startswith("| keyword"))
     exact = float(row.split("|")[2])
     assert exact >= 0.9, report
+
+
+def test_resume_parsing_eval_floor():
+    import asyncio
+
+    from app.evaluation.resume_parsing import run
+
+    report = asyncio.run(run(False))
+    assert "Schema validity: 8/8" in report
+    skills = next(line for line in report.splitlines() if line.startswith("| skills"))
+    assert float(skills.split("|")[4]) >= 0.9, report

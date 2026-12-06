@@ -66,6 +66,9 @@ def _visible_all():
 
 
 _cache: dict[str, tuple[tuple, float, list[Posting]]] = {}
+# Computed statistics per (role, location). Not personal: the same for every user, so safe to share.
+_results: dict[tuple, dict] = {}
+_counts: dict[tuple, tuple[int, Counter, Counter]] = {}
 CACHE_TTL_S = 600
 
 
@@ -80,6 +83,8 @@ async def load_postings(db: AsyncSession) -> list[Posting]:
     hit = _cache.get("all")
     if hit and hit[0] == fp and time.monotonic() - hit[1] < CACHE_TTL_S:
         return hit[2]
+    _results.clear()  # postings changed (or the cache expired): computed statistics are stale too
+    _counts.clear()
     rows = await db.execute(
         select(
             Job.id,
@@ -109,6 +114,24 @@ async def load_postings(db: AsyncSession) -> list[Posting]:
 
 def clear_cache() -> None:
     _cache.clear()
+    _results.clear()
+    _counts.clear()
+
+
+def _key(role: str | None, location: str | None) -> tuple:
+    return ((role or "").strip().lower(), (location or "").strip().lower())
+
+
+async def role_counts(db: AsyncSession, role: str, location: str | None) -> tuple[int, Counter, Counter]:
+    """(matching active postings, postings per skill, postings requiring each skill) for a role, cached."""
+    postings = await load_postings(db)
+    k = _key(role, location)
+    if k not in _counts:
+        rf, lf = role_filter(role), location_filter(location)
+        sample = [p for p in postings if p.active and rf.match(p.title) and lf(p)]
+        any_c, req_c, _ = skill_counts(sample)
+        _counts[k] = (len(sample), any_c, req_c)
+    return _counts[k]
 
 
 # ---------------------------------------------------------------- filters
@@ -257,6 +280,15 @@ def caveat(n: int, total: int, label: str) -> str:
 
 async def insights(db: AsyncSession, role: str | None = None, location: str | None = None) -> dict:
     postings = await load_postings(db)
+    k = _key(role, location)
+    if k in _results:
+        return _results[k]
+    out = _insights(postings, role, location)
+    _results[k] = out
+    return out
+
+
+def _insights(postings: list[Posting], role: str | None, location: str | None) -> dict:
     active = [p for p in postings if p.active]
     rf = role_filter(role) if role else None
     lf = location_filter(location)

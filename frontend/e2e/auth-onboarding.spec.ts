@@ -83,3 +83,23 @@ test("settings changes persist", async ({ page }) => {
   await page.getByRole("link", { name: /Analytics/ }).click();
   await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
 });
+
+test("an account can be deleted with its password, and then can't sign in", async ({ page }) => {
+  const email = uniqueEmail("delete");
+  await registerUser(page, email);
+  await completeOnboarding(page);
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByLabel("Your password").fill("wrong-password-1");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("That password isn't right.")).toBeVisible();
+  await page.getByLabel("Your password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});

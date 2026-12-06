@@ -3,10 +3,12 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from pydantic import BaseModel, Field
 
 from app.api.deps import DB, CurrentUser
 from app.config import get_settings
 from app.core.errors import AuthError
+from app.core.security import verify_password
 from app.middleware.rate_limit import rate_limiter
 from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
 from app.schemas.common import Message
@@ -82,6 +84,23 @@ async def logout(
     s = get_settings()
     response.delete_cookie(REFRESH_COOKIE, path=f"{s.API_V1_PREFIX}/auth")
     return Message(message="Logged out")
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+@router.delete("/me", response_model=Message, dependencies=_strict)
+async def delete_account(body: DeleteAccountRequest, response: Response, db: DB, user: CurrentUser) -> Message:
+    """Delete your account and everything in it: resumes and their files, profile, matches, applications,
+    interviews, documents, roadmaps, conversations (including the assistant's saved state), memories and
+    usage records. Needs your password. This can't be undone."""
+    if not verify_password(body.password, user.hashed_password):
+        raise AuthError("That password isn't right.", code="invalid_password")
+    await AuthService(db).delete_account(user)
+    s = get_settings()
+    response.delete_cookie(REFRESH_COOKIE, path=f"{s.API_V1_PREFIX}/auth")
+    return Message(message="Your account and all its data were deleted.")
 
 
 @router.get("/me", response_model=UserOut, dependencies=_general)

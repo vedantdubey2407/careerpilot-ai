@@ -16,7 +16,6 @@ Gaps are missing / not_mentioned / needs_improvement, ranked by importance. No r
 from __future__ import annotations
 
 import uuid
-from collections import Counter
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -110,15 +109,7 @@ async def role_requirements(db: AsyncSession, role: str, location: str | None) -
     prof = rf.profile
     reqs: dict[str, dict] = {}
     # market.insights caps at TOP_SKILLS; baseline skills outside that list still need their counts.
-    if mk["sample_size"]:
-        postings = [
-            p
-            for p in await market.load_postings(db)
-            if p.active and rf.match(p.title) and market.location_filter(location)(p)
-        ]
-        any_c, req_c, _ = market.skill_counts(postings)
-    else:
-        any_c, req_c = Counter(), Counter()
+    _, any_c, req_c = await market.role_counts(db, role, location)
     n = mk["sample_size"]
     use_market = mk["sufficient"]
     max_share = max((s["share"] for s in mk["skills"]), default=0.0) or 1.0

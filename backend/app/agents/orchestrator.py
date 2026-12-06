@@ -106,8 +106,8 @@ def keyword_route(text: str) -> list[str]:
         r"\b(save|saved|bookmark|mark|applied|track|cover letter|follow[- ]?up|outreach|recruiter)", t
     ):
         hits.discard("application")  # "applications" in a general question isn't an action
-    if "job_discovery" in hits and not re.search(_SEARCH, t) and hits - {"job_discovery", "career_coach"}:
-        hits.discard("job_discovery")
+    if "job_discovery" in hits and not re.search(_SEARCH, t) and hits - {"job_discovery"}:
+        hits.discard("job_discovery")  # "roles"/"jobs" without a search verb isn't a search request
     if "matching" in hits and hits & {"resume", "skill_gap"} and not re.search(r"\b(fit|fits|rank|how well)\b", t):
         hits.discard("matching")
     if "career_coach" in hits and len(hits) > 1:

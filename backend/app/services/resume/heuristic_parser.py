@@ -142,9 +142,10 @@ _GRADE = re.compile(
     re.IGNORECASE,
 )
 _DEGREE = re.compile(
-    r"(B\.?\s?E\.?(?=[\s,(]|$)|B\.?\s?Tech\.?|M\.?\s?Tech\.?|B\.?\s?Sc\.?|M\.?\s?Sc\.?|B\.?\s?S\.?(?=[\s,(]|$)|"
+    r"(?<![A-Za-z])(B\.?\s?E\.?(?=[\s,(]|$)|B\.?\s?Tech\.?|M\.?\s?Tech\.?|B\.?\s?Sc\.?|M\.?\s?Sc\.?|B\.?\s?S\.?(?=[\s,(]|$)|"
     r"M\.?\s?S\.?(?=[\s,(]|$)|Bachelor(?:'s)?(?: of [A-Za-z ]+)?|Master(?:'s)?(?: of [A-Za-z ]+)?|Ph\.?\s?D\.?|"
-    r"Diploma(?: in [A-Za-z ]+)?|MBA|BCA|MCA|BBA|B\.?\s?Com|Class (?:XII|X|12|10)(?:th)?|12th|10th|HSC|SSC|PUC|"
+    r"Diploma(?: in [A-Za-z ]+)?|(?:MBA|BCA|MCA|BBA)(?![A-Za-z])|B\.?\s?Com|"
+    r"Class (?:XII|X|12|10)(?:th)?|12th|10th|HSC|SSC|PUC|"
     r"(?:Higher |Senior )?Secondary(?: School)?(?: Certificate| Education)?|Intermediate)",
     re.IGNORECASE,
 )
@@ -222,6 +223,17 @@ def split_sections(text: str) -> Sections:
     for raw in text.splitlines():
         line = raw.strip()
         key = _heading_key(line)
+        inline = re.match(r"^([A-Za-z &/]{3,30}):\s+(\S.*)$", line)
+        if not key and inline and current != "skills" and _heading_key(inline.group(1)) == "skills":
+            # "Skills: Python, SQL" on one line: a heading with its content after the colon.
+            key, line = "skills", inline.group(2)
+            if key not in sec.by_name:
+                sec.by_name[key] = []
+                sec.order.append(key)
+                sec.raw_headings[key] = inline.group(1)
+            current = key
+            sec.by_name[key].append(line)
+            continue
         if key:
             current = key
             if key not in sec.by_name:
@@ -313,7 +325,7 @@ def find_links(text: str) -> list[str]:
 
 def _guess_name(header: list[str]) -> str | None:
     for line in header[:4]:
-        cand = re.split(r"\s{3,}|\|", line)[0].strip()
+        cand = re.split(r"\s{3,}|\||\s+[—–]\s+|\s+-\s+|\s*·\s*", line)[0].strip()
         if (
             2 <= len(cand.split()) <= 5
             and not re.search(r"[\d@/:]|resume|curriculum|vitae", cand, re.IGNORECASE)
@@ -396,11 +408,17 @@ def parse_education(lines: list[str]) -> list[EducationItem]:
     for block in flat:
         text = " | ".join(block)
         inst = None
+        edu_loc = None
         for line in block:
             if _INSTITUTION.search(line):
-                inst = re.split(r"\s{3,}|\s+\|\s+", line)[0]
-                inst = _RANGE.sub("", inst).strip(" ,|–-")
+                # One-line entries ("B.Sc. Statistics — Hillcrest College — 2022", "BCA, Northgate Institute,
+                # New Delhi, 2025"): keep only the segment that names the institution.
+                segs = [x.strip() for x in re.split(r"\s{3,}|\s+[|—–]\s+|\s+-\s+|\s*,\s*", line) if x.strip()]
+                idx = next(i for i, x in enumerate(segs) if _INSTITUTION.search(x))
+                inst = _RANGE.sub("", segs[idx]).strip(" ,|–-")
                 inst = re.sub(_GRADE, "", inst).strip(" ,|–-")
+                if idx + 1 < len(segs) and segs[idx + 1].lower() in _CITIES:
+                    edu_loc = segs[idx + 1]
                 break
         deg_m = _DEGREE.search(text)
         degree = deg_m.group(0).strip() if deg_m else None
@@ -414,7 +432,6 @@ def parse_education(lines: list[str]) -> list[EducationItem]:
         years = sorted({int(y) for y in _YEAR.findall(text)})
         if not (inst or degree):
             continue
-        edu_loc = None
         if inst and "," in inst and inst.rsplit(",", 1)[1].strip().lower() in _CITIES:
             inst, edu_loc = (x.strip() for x in inst.rsplit(",", 1))
         items.append(
@@ -431,12 +448,33 @@ def parse_education(lines: list[str]) -> list[EducationItem]:
     return items
 
 
+_ONE_LINE_PROJECT = re.compile(r"^[A-Z0-9][\w'&+.#/-]*(?: [\w'&+.#/-]+){0,5}?(?:\s*\(|:\s|\s[—–-]\s)")
+_ACTION = re.compile(
+    r"^(built|developed|implemented|created|designed|used|wrote|added|trained|deployed|led|worked|improved|"
+    r"reduced|integrated|managed|automated|optimi[sz]ed|migrated|set up|maintained)\b",
+    re.IGNORECASE,
+)
+
+
 def parse_projects(lines: list[str], links_in_doc: list[str]) -> list[ProjectItem]:  # noqa: ARG001
     from app.services.skills.taxonomy import get_taxonomy
 
     tax = get_taxonomy()
     items: list[ProjectItem] = []
+    entries: list[tuple[list[str], list[str]]] = []
     for head, bullets in group_entries(lines):
+        # Several projects written one per line ("Name: description", "Name — tech — description",
+        # "1. Name (tech) - description") arrive as one entry; split them.
+        if len(head) > 1 and all(_ONE_LINE_PROJECT.match(h) and not _SINGLE_DATE.match(h) for h in head):
+            entries.extend(([h], []) for h in head[:-1])
+            entries.append(([head[-1]], bullets))
+        elif (
+            not head and len(bullets) > 1 and all(_ONE_LINE_PROJECT.match(b) and not _ACTION.match(b) for b in bullets)
+        ):
+            entries.extend(([b], []) for b in bullets)
+        else:
+            entries.append((head, bullets))
+    for head, bullets in entries:
         if not head and not bullets:
             continue
         header = head[0] if head else bullets[0]

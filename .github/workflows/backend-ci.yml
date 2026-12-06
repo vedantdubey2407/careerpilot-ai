@@ -52,4 +52,7 @@ jobs:
           alembic downgrade base
           alembic upgrade head
           alembic check
-      - run: pytest -q
+      - name: Tests with coverage (fails below 80%)
+        run: pytest -q --cov=app --cov-report=term --cov-report=xml --cov-fail-under=80
+      - name: Dependency audit (known vulnerabilities)
+        run: pip-audit -r requirements.txt --progress-spinner off
