@@ -107,6 +107,17 @@ async def feedback(body: FeedbackRequest, db: DB, user: CurrentUser) -> Feedback
 async def clear_feedback(job_id: uuid.UUID, db: DB, user: CurrentUser) -> Message:
     """Undo: remove your feedback for this job."""
     n = await RecommendationService(db).clear_feedback(user.id, job_id)
+    # An undo also removes a tracker entry that only the match feedback created (nothing you edited).
+    from app.services import applications
+
+    app = await applications.for_job(db, user.id, job_id)
+    if (
+        app is not None
+        and all(h.get("by") == "matches" for h in app.status_history or [])
+        and not (app.notes or app.recruiter_name or app.recruiter_email or app.interview_at or app.followup_at)
+    ):
+        await db.delete(app)
+        await db.commit()
     return Message(message=f"Removed {n} feedback entr{'y' if n == 1 else 'ies'}.")
 
 

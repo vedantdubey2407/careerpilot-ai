@@ -595,22 +595,58 @@ async def get_remembered_preferences(config: RunnableConfig) -> tuple[str, Artif
 # ====================================================================== application agent
 @tool(response_format="content_and_artifact")
 async def get_application_history(config: RunnableConfig) -> tuple[str, Artifact]:
-    """Jobs the user has saved, marked interested, or applied to (latest status per job)."""
+    """The user's application tracker: every job they saved, applied to or are interviewing for, with status,
+    dates and follow-up reminders."""
+    from app.services import applications as apps_svc
+
     uid = _uid(config)
     async with get_sessionmaker()() as db:
-        state = await RecommendationService(db).feedback_state(uid)
-        ids = [j for j, f in state.items() if f in (FeedbackType.saved, FeedbackType.interested, FeedbackType.applied)]
+        rows = await apps_svc.list_for_user(db, uid)
+        ids = [a.job_id for a in rows if a.job_id]
         jobs = {j.id: j for j in (await db.execute(select(Job).where(Job.id.in_(ids)))).scalars()} if ids else {}
-    items = [{**_job_card(jobs[j]), "status": state[j].value} for j in ids if j in jobs]
-    lines = [f"- {i['status']}: {i['title']} at {i['company']} (id={i['id']})" for i in items]
-    return ("\n".join(lines) or "No saved or applied jobs yet."), {"type": "applications", "items": items}
+    items = []
+    for a in rows:
+        card = (
+            _job_card(jobs[a.job_id])
+            if a.job_id in jobs
+            else {
+                "id": None,
+                "title": a.role,
+                "company": a.company,
+                "location": None,
+                "is_demo": False,
+                "match_score": None,
+            }
+        )
+        items.append(
+            {
+                **card,
+                "status": a.status.value,
+                "application_id": str(a.id),
+                "followup_at": a.followup_at.isoformat() if a.followup_at else None,
+                "interview_at": a.interview_at.isoformat() if a.interview_at else None,
+            }
+        )
+    lines = [
+        f"- {i['status']}: {i['title']} at {i['company']} (application_id={i['application_id']}"
+        + (f", job id={i['id']}" if i["id"] else "")
+        + (f", follow up {i['followup_at'][:10]}" if i["followup_at"] else "")
+        + (f", interview {i['interview_at'][:10]}" if i["interview_at"] else "")
+        + ")"
+        for i in items
+    ]
+    return ("\n".join(lines) or "The tracker is empty."), {"type": "applications", "items": items}
+
+
+TrackStatus = Literal["saved", "interested", "applied", "assessment", "interview", "offer", "rejected", "withdrawn"]
 
 
 @tool(response_format="content_and_artifact")
-async def save_job(
-    config: RunnableConfig, job_id: str, status: Literal["saved", "interested", "applied"] = "saved"
-) -> tuple[str, Artifact]:
-    """Save a job to the user's list or update its status. Asks the user to approve before changing anything."""
+async def save_job(config: RunnableConfig, job_id: str, status: TrackStatus = "saved") -> tuple[str, Artifact]:
+    """Add a collected job to the user's tracker or change its status. Asks the user to approve first.
+    Never applies to the job on the user's behalf."""
+    from app.services import applications as apps_svc
+
     uid = _uid(config)
     async with get_sessionmaker()() as db:
         job = await _visible_job(db, job_id)
@@ -619,7 +655,7 @@ async def save_job(
     decision = interrupt(
         {
             "action": "save_job",
-            "summary": f"Mark “{job.title}” at {job.company} as {status}?",
+            "summary": f"Mark “{job.title}” at {job.company} as {status} in your tracker?",
             "job": _job_card(job),
             "status": status,
         }
@@ -627,8 +663,23 @@ async def save_job(
     if not (isinstance(decision, dict) and decision.get("approved")):
         return "The user declined; nothing was changed.", {"type": "action", "done": False, "job": _job_card(job)}
     async with get_sessionmaker()() as db:
-        await RecommendationService(db).add_feedback(uid, job.id, FeedbackType(status), None)
-    return f"Marked as {status}.", {"type": "action", "done": True, "status": status, "job": _job_card(job)}
+        if status in ("saved", "interested", "applied"):
+            await RecommendationService(db).add_feedback(uid, job.id, FeedbackType(status), None)
+            app = await apps_svc.for_job(db, uid, job.id)
+            if app is not None and app.status.value != status:
+                await apps_svc.update(db, uid, app.id, {"status": status})
+        else:
+            app = await apps_svc.for_job(db, uid, job.id)
+            if app is None:
+                await apps_svc.create(db, uid, {"job_id": job.id, "status": status})
+            else:
+                await apps_svc.update(db, uid, app.id, {"status": status})
+    return f"Marked as {status} in the tracker.", {
+        "type": "action",
+        "done": True,
+        "status": status,
+        "job": _job_card(job),
+    }
 
 
 TOOLS: dict[str, BaseTool] = {

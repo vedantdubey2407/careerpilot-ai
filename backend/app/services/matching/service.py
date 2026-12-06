@@ -109,6 +109,9 @@ class RecommendationService:
             user_id=user_id, job_id=job_id, recommendation_id=rec_id, feedback=feedback, rating=rating
         )
         self.db.add(row)
+        from app.services import applications
+
+        await applications.sync_from_feedback(self.db, user_id, job_id, feedback)
         await self.db.commit()
         await self.db.refresh(row)
         log.info("recommendation_feedback", feedback=feedback.value, has_recommendation=rec_id is not None)

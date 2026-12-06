@@ -77,7 +77,10 @@ export type Card =
       what_changed: string | null;
       passed_integrity_check: boolean;
     }
-  | { type: "applications"; items: (JobLite & { status: string })[] }
+  | {
+      type: "applications";
+      items: (Omit<JobLite, "id"> & { id: string | null; status: string; application_id?: string })[];
+    }
   | { type: "action"; done: boolean; status?: string; job: JobLite };
 
 export interface Approval {

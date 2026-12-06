@@ -81,8 +81,7 @@ export const NAV: NavItem[] = [
     href: "/applications",
     label: "Applications",
     icon: ClipboardList,
-    live: false,
-    phase: 9,
+    live: true,
     description: "Track every application from saved to offer on a board, with notes and follow-up reminders.",
   },
   {

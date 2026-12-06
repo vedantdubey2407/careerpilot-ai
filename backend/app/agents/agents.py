@@ -132,8 +132,10 @@ AGENTS: dict[str, AgentSpec] = {
             "application",
             "Application Agent",
             "Tracking applications: saving a job, marking it applied or interested, listing saved/applied jobs.",
-            "You manage the user's job list. Use get_application_history to list it and save_job to change a job's "
-            "status; save_job asks the user to approve first. Only change jobs the user asked about.",
+            "You manage the user's application tracker. Use get_application_history to list it (statuses, interview "
+            "and follow-up dates) and save_job to add a job or change its status (saved, interested, applied, "
+            "assessment, interview, offer, rejected, withdrawn); save_job asks the user to approve first. Only "
+            "change jobs the user asked about. You never apply to jobs for the user.",
             ("get_application_history", "save_job", "fetch_job_details"),
             "Updating your job list",
         ),

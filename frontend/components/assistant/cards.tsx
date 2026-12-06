@@ -273,16 +273,22 @@ export function ResultCard({ card }: { card: Card }) {
       );
     case "applications":
       return (
-        <Shell title="Your job list" href="/recommendations" hrefLabel="Open matches">
+        <Shell title="Your application tracker" href="/applications" hrefLabel="Open tracker">
           {card.items.length === 0 ? (
-            <p className="text-muted-foreground">Nothing saved yet.</p>
+            <p className="text-muted-foreground">Nothing tracked yet.</p>
           ) : (
             <ul className="divide-y">
               {card.items.map((j) => (
-                <li key={j.id} className="flex justify-between gap-3 py-1.5">
-                  <Link href={`/jobs/${j.id}`} className="hover:underline">
-                    {j.title} · {j.company}
-                  </Link>
+                <li key={j.application_id ?? j.id} className="flex justify-between gap-3 py-1.5">
+                  {j.id ? (
+                    <Link href={`/jobs/${j.id}`} className="hover:underline">
+                      {j.title} · {j.company}
+                    </Link>
+                  ) : (
+                    <span>
+                      {j.title} · {j.company}
+                    </span>
+                  )}
                   <span className="text-muted-foreground capitalize">{j.status}</span>
                 </li>
               ))}
