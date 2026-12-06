@@ -197,6 +197,16 @@ async def test_role_gaps_statuses_and_self_assessment(client, auth_headers, app)
     assert bad.status_code == 422
 
 
+async def test_high_demand_outside_the_baseline_outranks_rare_baseline_skills(client, auth_headers, app):  # noqa: ARG001
+    # Kubernetes isn't in the backend baseline but most postings ask for it; MySQL is a baseline skill few ask for.
+    await seed("Backend Engineer", 25, [("python", R, 25), ("kubernetes", P, 20), ("mysql", P, 2)])
+    h = await user(client, auth_headers, "demand@example.com")
+    g = (await client.get("/api/v1/career/skill-gaps", headers=h, params={"role": "backend developer"})).json()
+    rank = {x["skill"]: x["rank"] for x in g["gaps"]}
+    k8s = next(x for x in g["gaps"] if x["skill"] == "kubernetes")
+    assert rank["kubernetes"] < rank["mysql"] and k8s["baseline"] is None and k8s["priority_label"] == "high"
+
+
 async def test_gaps_need_a_role_and_say_when_no_profile(client, auth_headers, app):  # noqa: ARG001
     await seed("Backend Engineer", 5, BACKEND_SKILLS)
     h = await user(client, auth_headers, "none@example.com", profile=False, prefs=False)

@@ -152,7 +152,9 @@ async def role_requirements(db: AsyncSession, role: str, location: str | None) -
         ]
         for s in extra:
             d, reasons, info = demand(s["skill"])
-            reqs[s["skill"]] = _requirement(s["skill"], 0.5 * d if prof else d, reasons, baseline=None, **info)
+            # Demand alone sets importance for skills outside the baseline, so a skill most postings ask for
+            # isn't held below a rarely requested baseline one.
+            reqs[s["skill"]] = _requirement(s["skill"], d, reasons, baseline=None, **info)
     elif not prof:
         # Unknown role and too few postings: report what little there is, at low importance.
         for s in mk["skills"][:10]:

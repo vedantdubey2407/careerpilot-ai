@@ -472,6 +472,19 @@ function Detail({ rm, all, onNew }: { rm: Roadmap; all: Roadmap[]; onNew: () => 
         )}
       </div>
 
+      {(b.ai_notes ?? []).length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-primary hover:underline">
+            Why some milestones use the standard wording
+          </summary>
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-muted-foreground">
+            {b.ai_notes!.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {(b.warnings ?? []).length > 0 && (
         <div role="status" className="rounded-lg border border-signal/60 bg-signal/10 p-4 text-sm">
           {b.warnings!.map((w) => (

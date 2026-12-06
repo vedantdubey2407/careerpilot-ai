@@ -101,6 +101,20 @@ EXERCISE_OVERRIDE = {
     "models, cross-validation and an error analysis.",
     "deep learning": "Train a small neural network in PyTorch or TensorFlow on an image or text dataset, and "
     "compare it with a simple baseline.",
+    "microservices": "Split one of your projects into two services that talk over HTTP or a queue; give each "
+    "its own database, add health checks, and write down what got harder.",
+    "authentication": "Add sign-up, login and logout to a project with hashed passwords and short-lived tokens; "
+    "test that one user can't read another user's data.",
+    "caching": "Put a cache in front of one slow endpoint of a project, measure response times before and "
+    "after, and handle invalidation when the data changes.",
+    "distributed systems": "Read about consistency, replication and failure, then run two instances of a "
+    "service behind a load balancer and test what happens when one stops.",
+    "graphql": "Add a GraphQL endpoint next to an existing REST API for one resource, with a query, a mutation "
+    "and pagination.",
+    "object-oriented programming": "Refactor one of your projects around clear classes and interfaces; write "
+    "down which design choices made the code easier to test.",
+    "kafka": "Run a single-node Kafka with Docker Compose, publish events from one of your projects, and "
+    "consume them in a separate process.",
     "linux": "Do all work on one project from the terminal for a week: processes, permissions, logs, ssh and a "
     "shell script that automates a chore.",
 }
@@ -242,7 +256,14 @@ def resources(skill: str) -> list[dict]:
     if skill in RESOURCES:
         title, url = RESOURCES[skill]
         return [{"title": title, "url": url, "kind": "official"}]
-    return [{"title": f"{display(skill)} official documentation", "url": None, "kind": "search"}]
+    # No curated link: say so rather than guess a URL.
+    return [
+        {
+            "title": f"No curated link yet: search for an up-to-date {display(skill)} guide",
+            "url": None,
+            "kind": "search",
+        }
+    ]
 
 
 def learning_order(skill: str) -> int:

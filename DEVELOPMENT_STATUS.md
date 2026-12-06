@@ -389,7 +389,15 @@ bases, an LLM judge for faithfulness.
 - Routing dataset +4 career-intelligence items; keyword fallback exact-set 0.964 (the rules were extended
   after seeing those items, so this is a regression check, not a held-out score).
 
-**Not verified yet:** market figures and gap rankings on the live posting set (4,404 postings on the
+**Live check (2026-12-06, owner's machine):** 34 backend-developer postings matched (Greenhouse, Arbeitnow),
+enough to weigh demand. Found and fixed: skills outside the curated baseline had their importance halved,
+so Kubernetes (14 of 34 postings, second most requested) ranked below AWS (8 of 34) as "low priority";
+demand now sets their importance in full. Concept skills (microservices, authentication, caching, …) got
+awkward generic exercises; they now have their own. Skills with no curated link no longer read like a
+link. The roadmap page now lists why milestones kept the standard wording. AI wording passed the checks
+on at least one milestone (it grounded a project in one of the user's own resume projects).
+
+**Not verified yet (rest):** market figures and gap rankings on the live posting set (4,404 postings on the
 owner's machine), and real-model roadmap wording. To check: open Skill gaps for your target role, then
 build a roadmap with the OpenRouter model set, and record what was rejected in `basis.ai_notes`.
 
