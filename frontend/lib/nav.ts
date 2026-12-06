@@ -95,8 +95,7 @@ export const NAV: NavItem[] = [
     href: "/analytics",
     label: "Analytics",
     icon: BarChart3,
-    live: false,
-    phase: 10,
+    live: true,
     description: "Charts built from your own activity: applications over time, conversion and skill progress.",
   },
   {

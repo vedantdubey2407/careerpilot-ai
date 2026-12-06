@@ -98,6 +98,9 @@ class ResumeService:
         resume = await self.repo.get_by_id(resume_id)
         if resume is None:
             return
+        from app.integrations.llm import usage as usage_log
+
+        usage_log.set_user(resume.user_id)  # background job: attribute AI usage to the resume's owner
         resume.status = ResumeStatus.processing
         resume.error = None
         await self.db.commit()

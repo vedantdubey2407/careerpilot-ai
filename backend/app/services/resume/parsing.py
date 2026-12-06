@@ -242,6 +242,7 @@ async def parse_document(doc: ExtractedDocument) -> ParseResult:
     try:
         client = get_llm_client()
         res = await client.complete_json(
+            feature="resume_parse",
             system=SYSTEM_PROMPT,
             user=untrusted_block("resume", doc.text),
             schema=ParsedResume,

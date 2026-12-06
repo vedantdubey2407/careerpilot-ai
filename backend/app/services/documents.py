@@ -262,7 +262,7 @@ async def generate(db: AsyncSession, user_id: uuid.UUID, data: dict) -> CareerDo
         raise ServiceUnavailableError(str(exc), code="llm_not_configured") from exc
     attempts = 0
     try:
-        res = await client.complete_json(system=SYSTEM, user=user, schema=Draft, temperature=0.4)
+        res = await client.complete_json(feature="documents", system=SYSTEM, user=user, schema=Draft, temperature=0.4)
         attempts = 1
         result = check(res.data.content, sources, ctx.resume_text + "\n" + notes, job_text, kind)
         if not result["passed"]:
@@ -271,7 +271,9 @@ async def generate(db: AsyncSession, user_id: uuid.UUID, data: dict) -> CareerDo
                 + "\n\nYour previous draft broke these rules; rewrite it without them:\n- "
                 + "\n- ".join(result["errors"])
             )
-            res2 = await client.complete_json(system=SYSTEM, user=fix, schema=Draft, temperature=0.3)
+            res2 = await client.complete_json(
+                feature="documents", system=SYSTEM, user=fix, schema=Draft, temperature=0.3
+            )
             attempts = 2
             result2 = check(res2.data.content, sources, ctx.resume_text + "\n" + notes, job_text, kind)
             if result2["passed"] or len(result2["errors"]) < len(result["errors"]):

@@ -330,6 +330,21 @@ class RecommendationService:
             per_co[co] = per_co.get(co, 0) + 1
             keep.append((job, r))
         await self._replace(user_id, keep)
+        scores = [r.score for _, r in keep]
+        from app.models import RecommendationRun
+
+        self.db.add(
+            RecommendationRun(
+                user_id=user_id,
+                scored=len(scored),
+                kept=len(keep),
+                avg_score=round(sum(scores) / len(scores), 1) if scores else None,
+                top_score=round(max(scores), 1) if scores else None,
+                strong=sum(1 for x in scores if x >= 75),
+                scoring_version=SCORING_VERSION,
+            )
+        )
+        await self.db.commit()
         log.info(
             "recommendations_generated",
             pool=n_pool,

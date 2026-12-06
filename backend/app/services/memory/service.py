@@ -237,7 +237,10 @@ class MemoryService:
             return []
         try:
             res = await (client or LLMClient()).complete_json(
-                system=EXTRACT_SYSTEM, user=untrusted_block("user message", message, 4000), schema=Extraction
+                feature="memory_extraction",
+                system=EXTRACT_SYSTEM,
+                user=untrusted_block("user message", message, 4000),
+                schema=Extraction,
             )
         except LLMError as exc:
             log.warning("memory_extraction_failed", error=type(exc).__name__)

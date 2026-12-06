@@ -212,7 +212,9 @@ async def ai_questions(target: Target, ctx: CandidateContext, mix: list[C]) -> t
         f"Write {len(mix)} questions in these categories, in order:\n{asked}\n\n{job}\n\n"
         + untrusted_block("resume", ctx.resume_text, 8000)
     )
-    res = await get_llm_client().complete_json(system=SYSTEM, user=user, schema=AIQuestions, temperature=0.5)
+    res = await get_llm_client().complete_json(
+        feature="interview_questions", system=SYSTEM, user=user, schema=AIQuestions, temperature=0.5
+    )
     src = Grounder(ctx.resume_text)
     out: list[Draft | None] = []
     notes: list[str] = []

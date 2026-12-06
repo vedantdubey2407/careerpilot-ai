@@ -112,7 +112,9 @@ async def _ai_wording(
         + "\n\n"
         + untrusted_block("candidate profile", profile, 4000)
     )
-    res = await client.complete_json(system=SYSTEM, user=user, schema=RoadmapText, temperature=0.3)
+    res = await client.complete_json(
+        feature="roadmap_wording", system=SYSTEM, user=user, schema=RoadmapText, temperature=0.3
+    )
     allowed = {s for d in drafts for s in d["skills"]} | set(have)
     allowed |= {n for n, sd in get_taxonomy().skills.items() if sd.category == "fundamentals"}
     accepted: dict[int, MilestoneText] = {}

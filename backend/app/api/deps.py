@@ -27,6 +27,9 @@ async def get_current_user(db: DB, creds: Annotated[HTTPAuthorizationCredentials
     user = await UserRepository(db).get(user_id)
     if user is None or not user.is_active:
         raise AuthError("User not found or inactive", code="invalid_token")
+    from app.integrations.llm import usage as usage_log
+
+    usage_log.set_user(user.id)
     return user
 
 

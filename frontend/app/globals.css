@@ -36,6 +36,9 @@
   --sidebar-foreground: #c9d3e6;
   --sidebar-active: #ffffff;
   --sidebar-border: #24345a;
+  /* Chart series (validated for colour-vision deficiency and contrast against --card). */
+  --chart-1: #2f5bea;
+  --chart-2: #b57d00;
 }
 
 .dark {
@@ -65,9 +68,13 @@
   --sidebar-foreground: #9aa7bf;
   --sidebar-active: #ffffff;
   --sidebar-border: #1b2843;
+  --chart-1: #6d8df5;
+  --chart-2: #c98f1a;
 }
 
 @theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

@@ -15,7 +15,7 @@ test("draft a cover letter for a tracked job, edit it and export it", async ({ p
 
   // Track a job by hand, then draft from its detail panel.
   await page.getByRole("link", { name: "Applications" }).first().click();
-  await page.getByRole("button", { name: "Add an application" }).click();
+  await page.getByRole("button", { name: "Add an application" }).first().click();
   await page.getByLabel("Role").fill("Backend Intern");
   await page.getByLabel("Company").fill("Example Labs");
   await page.getByRole("button", { name: "Add", exact: true }).click();

@@ -69,7 +69,7 @@ test("register form validates before submitting", async ({ page }) => {
   await expect(page.getByText("Use at least 10 characters.")).toBeVisible();
 });
 
-test("settings changes persist and planned pages are labelled", async ({ page }) => {
+test("settings changes persist", async ({ page }) => {
   await registerUser(page, uniqueEmail("settings"));
   await completeOnboarding(page);
 
@@ -81,6 +81,5 @@ test("settings changes persist and planned pages are labelled", async ({ page })
   await expect(page.getByLabel("Headline")).toHaveValue("Final-year AI/ML student");
 
   await page.getByRole("link", { name: /Analytics/ }).click();
-  await expect(page).toHaveURL(/\/analytics$/);
-  await expect(page.getByText("This part of CareerPilot isn't available yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
 });

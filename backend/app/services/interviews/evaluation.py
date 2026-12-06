@@ -147,7 +147,9 @@ async def evaluate(category: C, question: str, about: str | None, answer: str, r
         + untrusted_block("resume", resume_text, 6000)
     )
     try:
-        res = await client.complete_json(system=SYSTEM, user=user, schema=Rubric, temperature=0.2)
+        res = await client.complete_json(
+            feature="interview_evaluation", system=SYSTEM, user=user, schema=Rubric, temperature=0.2
+        )
     except LLMError as exc:
         out = basic_checks(category, question, about, answer)
         out["feedback"] = (

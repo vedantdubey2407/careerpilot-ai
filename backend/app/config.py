@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     LLM_FALLBACK_MODEL: str | None = None
     LLM_TIMEOUT_SECONDS: float = 60.0
     LLM_MAX_RETRIES: int = 2
+    # Optional: your provider's price per million tokens, used only to estimate cost in the usage report.
+    # Leave unset when unknown (the report then says cost isn't configured); 0 for free models.
+    LLM_COST_INPUT_PER_MTOK: float | None = None
+    LLM_COST_OUTPUT_PER_MTOK: float | None = None
     LLM_JSON_MODE: bool = True  # send response_format=json_object (disable for providers that reject it)
     OPENROUTER_API_KEY: SecretStr | None = None
 
@@ -131,6 +135,11 @@ class Settings(BaseSettings):
     # Eligibility caps on the final score (see docs/AI_ARCHITECTURE.md, "Recommendations").
     MATCH_CAP_ABROAD: float = 45.0  # job in another country you didn't list
     MATCH_CAP_LEVEL_GAP: float = 55.0  # role two or more levels above yours
+
+    @field_validator("LLM_COST_INPUT_PER_MTOK", "LLM_COST_OUTPUT_PER_MTOK", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
 
     @field_validator(
         "CORS_ORIGINS",

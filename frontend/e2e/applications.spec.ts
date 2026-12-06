@@ -54,7 +54,7 @@ test("saved matches land on the board, and entries can be moved, edited and adde
 
   // Add one found elsewhere; a duplicate is refused.
   for (let i = 0; i < 2; i++) {
-    await page.getByRole("button", { name: "Add an application" }).click();
+    await page.getByRole("button", { name: "Add an application" }).first().click();
     await page.getByLabel("Role").fill("Platform Intern");
     await page.getByLabel("Company").fill("Example Labs");
     await page.getByRole("button", { name: "Add", exact: true }).click();

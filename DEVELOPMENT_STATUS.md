@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-06. Current phase: **Phase 9 (application tracker, mock interviews, documents) done and verified with a scripted model; real-model check pending. Next: Phase 10 (analytics, observability).**
+Last updated: 2026-12-06. Current phase: **Phase 10 (analytics, AI observability) done and verified offline. Next: Phase 11 (quality assurance).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -18,8 +18,8 @@ as done unless it was run.
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (verified with a scripted model; real-LLM evals pending) |
 | 8 | Skill gaps, roadmaps, market insights | ✅ Done (checked on live postings by the owner) |
 | 9 | Interviews, application tracker, document generation | ✅ Done (verified with a scripted model; real-model check pending) |
-| 10 | Analytics, observability, advanced features | ⏳ Next |
-| 11 | QA: Playwright E2E, full CI | ⬜ |
+| 10 | Analytics, observability, advanced features | ✅ Done (verified offline) |
+| 11 | QA: Playwright E2E, full CI | ⏳ Next (much already in place) |
 | 12 | Deployment docs, evaluation reports | ⬜ |
 
 ## Phase 2 — verified
@@ -465,13 +465,58 @@ checks rejected (shown on each page).
 whether a sentence misstates something that is in the resume, so drafts still need reading. Interview
 scores are an AI judgement against a rubric, not a measurement. No calendar integration or email sending.
 
-## Next steps (Phase 10)
+## Phase 10 — verified (offline)
 
-1. Analytics dashboard from the user's own data: applications by status over time, response and interview
-   rates, interview scores over time, roadmap progress.
-2. Observability: latency, token use and failure rates per AI feature from `agent_traces` and request logs.
-3. Advanced features from the spec where they fit (e.g. goal-and-deadline planning that ties roadmap,
-   applications and interviews together).
+**Analytics** (`services/analytics.py`, `GET /analytics?weeks=`, Analytics page)
+- Totals: postings collected (active, visible), your matches and strong matches (75+), tracked, applied,
+  interviews, offers. "Applied" / "interview" / "offer" count entries that ever reached that stage (from
+  `status_history`), so a later rejection doesn't erase an interview.
+- Conversion as "k of n" (tracked → applied, applied → interview, interview → offer); no rate is shown
+  without a denominator.
+- Charts: applications added/applied per week, status distribution, skill demand for your target role
+  (postings that ask for each skill, marked on-profile or not, with the sample size and caveat), matches
+  by role (average score) and by posting category, match quality across refreshes (new
+  `recommendation_runs` table, one row per generation), interview scores per finished session, milestones
+  completed per week, and weekly activity. Every chart has a hover tooltip and a table view; colours are
+  two validated chart tokens (CVD-separated, contrast-checked for light and dark). Each section has an
+  empty state that says what to do.
+- Roadmaps now tie back into matching (spec 17C "update recommendations"): completing a milestone offers,
+  without doing it automatically, to add its skills to your profile as "still building".
+
+**AI observability**
+- New `llm_calls` table: one row per provider request (feature, model, ok/failed, error category, latency,
+  tokens). No prompt, completion or resume text. Features: resume reading, resume rewrites, assistant
+  routing, memory, roadmap wording, interview questions/scoring, documents, evaluation runs. The user is
+  taken from the request (or the resume's owner in the background job). Assistant specialist steps and
+  tool calls come from the existing `agent_traces`.
+- Error categories: rate limit, timeout, API key rejected, model not found, provider error, request
+  rejected, invalid output, bad response.
+- `GET /analytics/ai-usage` (your own), `GET /analytics/ai-usage/all` (operators in `ADMIN_EMAILS`), and
+  `python -m app.cli usage --days 7` (all users, in the terminal): calls, failures by type, median and
+  95th-percentile latency, tokens, and estimated cost when `LLM_COST_INPUT_PER_MTOK` /
+  `LLM_COST_OUTPUT_PER_MTOK` are set (no prices are hardcoded; blank means "not configured").
+- Retrieval and recommendation quality are measured by the offline evaluations (docs/EVALUATION.md) and,
+  for match quality over time, by `recommendation_runs`.
+
+**Already covered by earlier phases** (spec section 17): explainable matches (A, Phase 6), market
+intelligence (B, Phase 8), goal-and-deadline planning with reassessment (C, Phase 8), feedback-driven
+ranking (D, Phase 6). The optional knowledge graph (F) is not built; skills, roles, projects and resources
+are related through the relational taxonomy and catalog.
+
+**Verified:** backend 259 tests (4 new: empty states, funnel/conversion/trend from real rows, AI calls
+logged with categories and no content, cost only when configured, operator-only cross-user view, CLI
+report). Playwright: `e2e/analytics.spec.ts` (empty states, then real activity: totals, chart with table
+view, conversion, match trend, skill demand, AI usage rows).
+
+**Limitations:** latency is per provider request, not end-to-end page time; cost is an estimate from the
+prices you configure; trends need weeks of use before they say much.
+
+## Next steps (Phase 11: quality assurance)
+
+1. Fill test gaps (load/performance smoke test, security checks: auth on every route, rate limits, input
+   limits, upload validation, prompt-injection cases).
+2. Accessibility pass (keyboard-only run through each page, contrast in dark mode).
+3. CI: coverage report, dependency audit.
 
 ## How to run what exists
 

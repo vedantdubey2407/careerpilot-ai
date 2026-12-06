@@ -132,6 +132,7 @@ async def route(state: CareerState, config: RunnableConfig) -> dict[str, Any]:
     start = time.perf_counter()
     try:
         res = await LLMClient().complete_json(
+            feature="assistant_routing",
             system=ROUTER_SYSTEM,
             user="Conversation (latest last):\n" + untrusted_block("conversation", _history(msgs), 8000),
             schema=RoutePlan,

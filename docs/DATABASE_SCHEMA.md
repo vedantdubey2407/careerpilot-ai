@@ -60,6 +60,13 @@ erDiagram
 - Applications, interview sessions/questions/answers already existed from 0001; Phase 9 uses
   `applications.status_history` for the audit trail and `interview_answers.scores` for the rubric result.
 
+## Migration 0006 (Phase 10)
+
+- `llm_calls`: user (nullable, cascade), feature, model, ok, error_type, latency_ms, input/output tokens.
+  Metadata only. Indexed by user and by (created_at, feature).
+- `recommendation_runs`: one row per match generation (scored, kept, average and top score, count of
+  75+ matches, scoring version), for match quality over time.
+
 ## Notable design choices
 
 | Table | Notes |

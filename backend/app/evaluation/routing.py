@@ -37,6 +37,7 @@ def score(pairs: list[tuple[set[str], set[str]]]) -> dict[str, float]:
 
 async def _model_route(q: str) -> list[str]:
     res = await LLMClient().complete_json(
+        feature="eval_routing",
         system=ROUTER_SYSTEM,
         user="Conversation (latest last):\n" + untrusted_block("conversation", f"User: {q}"),
         schema=RoutePlan,

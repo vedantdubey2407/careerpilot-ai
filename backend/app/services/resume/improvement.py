@@ -107,7 +107,9 @@ async def improve_text(kind: Kind, text: str, resume_text: str, target_role: str
     model = None
     for attempt in range(2):
         try:
-            res = await client.complete_json(system=system, user=messages_user, schema=Rewrite, temperature=0.4)
+            res = await client.complete_json(
+                feature="resume_improve", system=system, user=messages_user, schema=Rewrite, temperature=0.4
+            )
         except LLMOutputError:
             if attempt == 1:
                 raise

@@ -138,22 +138,48 @@ class LLMClient:
                 await asyncio.sleep(min(8.0, 0.5 * 2**attempt))
         raise LLMUnavailableError("The AI provider is not responding right now.") from last_exc
 
-    async def _with_fallback(self, messages: list[dict], *, json_mode: bool, temperature: float) -> TextResult:
+    async def _with_fallback(
+        self, messages: list[dict], *, json_mode: bool, temperature: float, feature: str = "other"
+    ) -> TextResult:
+        from app.integrations.llm import usage as usage_log
+
         last: LLMUnavailableError | None = None
         for model in self.models:
+            start = time.perf_counter()
             try:
-                return await self._post(model, messages, json_mode=json_mode, temperature=temperature)
+                res = await self._post(model, messages, json_mode=json_mode, temperature=temperature)
             except LLMUnavailableError as exc:
                 last = exc
                 log.warning("llm_model_failed", model=model)
+                await usage_log.record(
+                    feature,
+                    model,
+                    ok=False,
+                    latency_ms=(time.perf_counter() - start) * 1000,
+                    error_type=usage_log.classify(exc),
+                )
+            else:
+                await usage_log.record(
+                    feature,
+                    model,
+                    ok=True,
+                    latency_ms=res.usage.latency_ms,
+                    input_tokens=res.usage.input_tokens,
+                    output_tokens=res.usage.output_tokens,
+                )
+                return res
         assert last is not None
         raise last
 
-    async def complete_text(self, *, system: str, user: str, temperature: float = 0.3) -> TextResult:
+    async def complete_text(
+        self, *, system: str, user: str, temperature: float = 0.3, feature: str = "other"
+    ) -> TextResult:
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        return await self._with_fallback(msgs, json_mode=False, temperature=temperature)
+        return await self._with_fallback(msgs, json_mode=False, temperature=temperature, feature=feature)
 
-    async def complete_json(self, *, system: str, user: str, schema: type[T], temperature: float = 0.1) -> LLMResult[T]:
+    async def complete_json(
+        self, *, system: str, user: str, schema: type[T], temperature: float = 0.1, feature: str = "other"
+    ) -> LLMResult[T]:
         schema_json = json.dumps(schema.model_json_schema(), separators=(",", ":"))
         sys_prompt = (
             f"{system}\n\nRespond with a single JSON object only, no prose and no code fences. "
@@ -162,7 +188,7 @@ class LLMClient:
         messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user}]
         total = Usage(self.models[0])
         for repair in range(2):
-            res = await self._with_fallback(messages, json_mode=True, temperature=temperature)
+            res = await self._with_fallback(messages, json_mode=True, temperature=temperature, feature=feature)
             total.model = res.usage.model
             total.input_tokens += res.usage.input_tokens
             total.output_tokens += res.usage.output_tokens
@@ -172,6 +198,11 @@ class LLMClient:
             except (ValueError, ValidationError) as exc:
                 log.warning("llm_schema_mismatch", model=res.usage.model, repair_attempt=repair)
                 if repair == 1:
+                    from app.integrations.llm import usage as usage_log
+
+                    await usage_log.record(
+                        feature, res.usage.model, ok=False, latency_ms=None, error_type="invalid_output"
+                    )
                     raise LLMOutputError("The AI returned data in the wrong format. Try again.") from exc
                 messages += [
                     {"role": "assistant", "content": res.text[:8000]},

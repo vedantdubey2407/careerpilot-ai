@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { type MilestonePatch, useDeleteMilestone, useUpdateMilestone } from "@/hooks/use-career";
+import { type MilestonePatch, useDeleteMilestone, useSetSkillStatus, useUpdateMilestone } from "@/hooks/use-career";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Milestone, MilestoneStatus } from "@/types/career";
@@ -117,6 +117,23 @@ export function MilestoneItem({
   const [editing, setEditing] = React.useState(false);
   const update = useUpdateMilestone(roadmapId);
   const del = useDeleteMilestone(roadmapId);
+  const setSkill = useSetSkillStatus();
+  // Finishing a milestone doesn't change your profile by itself; it offers to, so matches can update.
+  const offerSkills = () => {
+    if (!m.skills.length) return;
+    const names = m.skills.map((s) => s.display).join(", ");
+    toast(`Add ${names} to your profile?`, {
+      description: "Marked as a skill you're still building, so matches and skill gaps take it into account.",
+      action: {
+        label: "Add",
+        onClick: () =>
+          Promise.all(m.skills.map((s) => setSkill.mutateAsync({ skill: s.skill, status: "needs_improvement" }))).then(
+            () => toast.success(`Added ${names}`),
+          ),
+      },
+      duration: 10000,
+    });
+  };
   const done = m.status === "completed";
   const save = (p: MilestonePatch, msg?: string) =>
     update.mutate(
@@ -140,9 +157,16 @@ export function MilestoneItem({
           checked={done}
           disabled={update.isPending}
           onCheckedChange={(c) =>
-            save(
-              { status: c === true ? "completed" : "in_progress" },
-              c === true ? `Completed “${m.title}”` : undefined,
+            update.mutate(
+              { id: m.id, status: c === true ? "completed" : "in_progress" },
+              {
+                onSuccess: () => {
+                  if (c !== true) return;
+                  toast.success(`Completed “${m.title}”`);
+                  offerSkills();
+                },
+                onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save that."),
+              },
             )
           }
           aria-label={done ? `Mark “${m.title}” not completed` : `Mark “${m.title}” completed`}

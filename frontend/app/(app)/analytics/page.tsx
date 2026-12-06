@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { AnalyticsView } from "@/components/analytics/analytics-view";
 
 export const metadata: Metadata = { title: "Analytics" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/analytics")!} />;
+  return <AnalyticsView />;
 }

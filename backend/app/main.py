@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.runtime import close_graph, get_graph
+from app.api.analytics.routes import router as analytics_router
 from app.api.applications.routes import router as applications_router
 from app.api.auth.routes import router as auth_router
 from app.api.career.intel import router as career_intel_router
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(applications_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(interviews_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(documents_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    app.include_router(analytics_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(system_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     return app
 

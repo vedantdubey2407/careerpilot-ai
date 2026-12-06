@@ -134,6 +134,14 @@ your resume/profile", not "you lack this skill". It's `null` until you have skil
 | GET/PATCH/DELETE | `/documents/{id}` | PATCH `{title?, content?}` (content edits mark it `user_edited`) |
 | GET | `/documents/{id}/export?format=pdf\|docx` | File download |
 
+## Analytics
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/analytics?weeks=12` | Totals, conversion (`{num, den, rate}`), status distribution, applications per week, matches by role and category, match-quality trend, skill demand for your target role, learning, interviews, weekly activity. Sections with too little data say so |
+| GET | `/analytics/ai-usage?days=30` | Your AI calls by feature: calls, failed, error categories, p50/p95 latency, tokens, estimated cost (null unless prices are configured); assistant runs and tool calls |
+| GET | `/analytics/ai-usage/all?days=7` | Same across all users. 403 unless your email is in `ADMIN_EMAILS` |
+
 ## Memory
 | Method | Path | Notes |
 |---|---|---|

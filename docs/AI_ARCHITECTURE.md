@@ -324,6 +324,13 @@ into matching (noted in the generation notes). With consent off, nothing is extr
 - **Documents**: one generation, a lexical fact check (numbers, skills, names, placeholders, promises),
   one rewrite with the failures listed, then saved with its check result. Edits by the user take over.
 
+## Observability (Phase 10)
+
+`LLMClient` records every provider request in `llm_calls` (feature passed by each call site, user from
+the request context): outcome, error category, latency, tokens. Agent steps and tools are in
+`agent_traces`. Both are metadata only. Reports: the Analytics page (own usage), `/analytics/ai-usage/all`
+(operators) and `python -m app.cli usage`.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so
