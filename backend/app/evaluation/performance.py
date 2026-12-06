@@ -87,9 +87,12 @@ async def run(n: int = 20) -> str:
         try:
             await c.patch("/api/v1/profile/candidate", headers=h, json=PROFILE)
             await c.patch("/api/v1/profile/preferences", headers=h, json=PREFS)
-            t = time.perf_counter()
-            await c.post("/api/v1/recommendations/generate", headers=h)
-            gen = (time.perf_counter() - t) * 1000
+            # First refresh in a fresh process includes loading the embedding model; later ones don't.
+            gens = []
+            for _ in range(3):
+                t = time.perf_counter()
+                await c.post("/api/v1/recommendations/generate", headers=h)
+                gens.append((time.perf_counter() - t) * 1000)
 
             market.clear_cache()
             t = time.perf_counter()
@@ -117,7 +120,8 @@ async def run(n: int = 20) -> str:
                 warm.append((time.perf_counter() - t) * 1000)
             lines += [
                 "",
-                f"Match generation (one refresh): {round(gen)} ms",
+                f"Match generation: first refresh {round(gens[0])} ms (includes loading the embedding model in this "
+                f"process), then {round(gens[1])} ms and {round(gens[2])} ms",
                 f"Market statistics cache: first request {round(cold, 1)} ms (loads every posting's skills), "
                 f"later requests median {round(statistics.median(warm), 1)} ms "
                 f"({round(cold / max(statistics.median(warm), 0.1), 1)}x faster).",
