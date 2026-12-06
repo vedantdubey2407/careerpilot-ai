@@ -71,6 +71,7 @@ class GenerateResponse(BaseModel):
     embedding_model: str | None
     notes: list[str]
     generated_at: datetime
+    timings_ms: dict[str, float] = {}
 
 
 class FeedbackRequest(BaseModel):

@@ -15,6 +15,7 @@ preference component (similarity to liked vs dismissed postings, dismissed compa
 from __future__ import annotations
 
 import math
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ from datetime import UTC, datetime
 from sqlalchemy import and_, delete, func, literal, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.config import get_settings
 from app.core.errors import AppError, NotFoundError
@@ -57,6 +59,7 @@ class GenerateResult:
     embedding_model: str | None
     notes: list[str] = field(default_factory=list)
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    timings_ms: dict[str, float] = field(default_factory=dict)  # per stage, for performance monitoring
 
 
 def _cos(a, b) -> float:
@@ -145,6 +148,15 @@ class RecommendationService:
                 status_code=409,
             )
         notes: list[str] = []
+        t0 = last = time.perf_counter()
+        timings: dict[str, float] = {}
+
+        def mark(stage: str) -> None:
+            nonlocal last
+            now = time.perf_counter()
+            timings[stage] = round((now - last) * 1000, 1)
+            last = now
+
         remembered = await MemoryService(self.db).job_preferences(user_id)
         feats, exp = candidate_features(prefs, profile, skills, remembered=remembered)
         if remembered:
@@ -173,6 +185,7 @@ class RecommendationService:
         except EmbeddingUnavailableError as exc:
             notes.append(f"Profile similarity is unavailable ({exc}); scores use the other four components.")
 
+        mark("profile_and_embedding")
         fb_state = await self.feedback_state(user_id)
         excluded = {jid for jid, f in fb_state.items() if f in NEGATIVE}
         liked = {jid for jid, f in fb_state.items() if f in POSITIVE}
@@ -219,6 +232,7 @@ class RecommendationService:
         for jid in liked:
             pool.setdefault(jid, None)
         n_pool = len(pool)
+        mark("candidate_pool")
         ids = [jid for jid in pool if jid not in excluded]
         if not ids:
             await self._replace(user_id, [])
@@ -242,7 +256,19 @@ class RecommendationService:
             ).all():
                 sims[jid] = 1.0 - float(d)
 
-        jobs = list((await self.db.execute(select(Job).where(Job.id.in_(ids)))).scalars().unique().all())
+        mark("similarities")
+        # Scoring doesn't need the raw provider payload or the search index column; both can be large.
+        jobs = list(
+            (
+                await self.db.execute(
+                    select(Job).where(Job.id.in_(ids)).options(defer(Job.raw), defer(Job.search_vector))
+                )
+            )
+            .scalars()
+            .unique()
+            .all()
+        )
+        mark("load_postings")
 
         # Feedback vectors (liked / disliked postings) for the preference component.
         signal_ids = [jid for jid in fb_state if jid in liked or jid in excluded]
@@ -281,6 +307,7 @@ class RecommendationService:
             if lexical
             else (s.MATCH_SEMANTIC_FLOOR, s.MATCH_SEMANTIC_CEIL)
         )
+        mark("feedback_vectors")
         scored: list[tuple[Job, MatchResult]] = []
         for job in jobs:
             fb = None
@@ -329,6 +356,7 @@ class RecommendationService:
             seen.add(key)
             per_co[co] = per_co.get(co, 0) + 1
             keep.append((job, r))
+        mark("scoring")
         await self._replace(user_id, keep)
         scores = [r.score for _, r in keep]
         from app.models import RecommendationRun
@@ -345,6 +373,7 @@ class RecommendationService:
             )
         )
         await self.db.commit()
+        mark("save")
         log.info(
             "recommendations_generated",
             pool=n_pool,
@@ -361,6 +390,7 @@ class RecommendationService:
             semantic_available=vec is not None,
             embedding_model=model_id,
             notes=notes,
+            timings_ms={**timings, "total": round((time.perf_counter() - t0) * 1000, 1)},
         )
 
     async def _replace(self, user_id: uuid.UUID, keep: list[tuple[Job, MatchResult]]) -> None:
