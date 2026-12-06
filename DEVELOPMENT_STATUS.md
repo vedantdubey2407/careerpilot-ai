@@ -576,7 +576,7 @@ your machine's 4,404 real postings. Commands are in docs/EVALUATION.md.
   Docker daemon or public host). The steps are in docs/DEPLOYMENT.md.
 
 **Documentation**
-- README rewritten to cover every item in spec section 26, with 10 screenshots (8 of them new, captured by
+- README rewritten to cover every item in spec section 26, with 10 screenshots (7 of them new, captured by
   `frontend/screenshots/capture.spec.ts` using the labelled sample postings and the scripted test model; the
   README says so).
 - New: docs/DEPLOYMENT.md (one-server and managed-services setups, checklist, backups, monitoring, scaling)
