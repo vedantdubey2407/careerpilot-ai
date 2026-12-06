@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
@@ -30,6 +31,15 @@ from app.middleware.request_context import RequestContextMiddleware
 from app.utils.logging import configure_logging, get_logger
 
 
+async def _warm_embedder() -> None:
+    try:
+        from app.services.embedding_service import get_embedder
+
+        await get_embedder().embed(["warm up"])
+    except Exception as exc:  # noqa: BLE001 - warming is an optimisation, never a startup failure
+        get_logger("startup").warning("embedder_warmup_failed", error=type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     s = get_settings()
@@ -39,7 +49,11 @@ async def lifespan(_: FastAPI):
         # Create the checkpointer tables before serving: its migrations use CREATE INDEX CONCURRENTLY,
         # which must not run while request transactions are open.
         await get_graph()
+    # Load the embedding model in the background, so the first match refresh or search after a restart
+    # doesn't pay for it (about 1.5 s on a laptop). Serving starts immediately; a failure is only logged.
+    warm = asyncio.create_task(_warm_embedder())
     yield
+    warm.cancel()
     await close_graph()
     await dispose_engine()
     await close_redis()

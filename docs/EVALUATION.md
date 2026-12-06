@@ -308,11 +308,16 @@ synthetic, removed afterwards), hashing embedder:
 | Profile | 10.2 | 13.5 |
 
 Market statistics cache: first request 992 ms, then 9.8 ms median (101x). Analytics' p95 includes its first,
-uncached computation. One match refresh took **19.5 s** in that run; it was the first refresh in a fresh process,
-so it likely includes loading the embedding model. The benchmark now times a cold and two warm refreshes
-separately; a re-run is pending to confirm.
+uncached computation. One match refresh took 19.5 s in that run: the very first refresh after a rebuild.
 
-In the development container: "After" caches computed market statistics per role and location (they're the same for every user, and reset
+**Re-run with per-stage timings, same machine, 4,856 postings:** endpoints 5.6–29.4 ms median (search 22.6,
+matches 21.6, skill gaps 15.1, market 9.6, analytics 29.4). Match refresh: **3.4 s cold, 1.9 s, then 0.4 s**.
+Cold stages: embedding (model load) 1,467 ms, first database writes 967 ms, candidate pool 251 ms; warm stages:
+loading postings 194 ms, scoring 66 ms, saving 90 ms, everything else under 15 ms. So the slow refresh was a
+cold start (model load plus cold database caches after a restart), not matching itself. The backend now loads
+the embedding model in the background at startup, so the first user doesn't wait for it.
+
+In the development container: In the development container: "After" caches computed market statistics per role and location (they're the same for every user, and reset
 when postings change). Cache effectiveness: first market request 154 ms, then 5.4 ms median (28x). One match
 refresh: about 0.4 s. These are development-container numbers; the owner's machine and real postings differ.
 
