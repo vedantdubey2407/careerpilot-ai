@@ -294,7 +294,25 @@ synthetic, removed afterwards), hashing embedder:
 | Analytics | 149.0 | 19.6 | 25.4 |
 | Application tracker | 4.3 | 3.1 | 4.1 |
 
-"After" caches computed market statistics per role and location (they're the same for every user, and reset
+**Owner's machine, 2026-12-06** (Docker Compose on Windows, fastembed MiniLM, **4,857 active real postings**):
+
+| Endpoint | Median ms | p95 ms |
+|---|---|---|
+| Job search (hybrid) | 27.6 | 38.8 |
+| Job search, another query | 24.7 | 31.8 |
+| Matches list | 28.4 | 49.5 |
+| Skill gaps | 19.4 | 29.5 |
+| Market insights | 10.0 | 17.0 |
+| Analytics | 40.5 | 223.2 |
+| Application tracker | 7.3 | 9.5 |
+| Profile | 10.2 | 13.5 |
+
+Market statistics cache: first request 992 ms, then 9.8 ms median (101x). Analytics' p95 includes its first,
+uncached computation. One match refresh took **19.5 s** in that run; it was the first refresh in a fresh process,
+so it likely includes loading the embedding model. The benchmark now times a cold and two warm refreshes
+separately; a re-run is pending to confirm.
+
+In the development container: "After" caches computed market statistics per role and location (they're the same for every user, and reset
 when postings change). Cache effectiveness: first market request 154 ms, then 5.4 ms median (28x). One match
 refresh: about 0.4 s. These are development-container numbers; the owner's machine and real postings differ.
 
