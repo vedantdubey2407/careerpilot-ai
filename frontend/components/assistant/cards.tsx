@@ -211,6 +211,24 @@ export function ResultCard({ card }: { card: Card }) {
           </p>
         </Shell>
       );
+    case "interview":
+      return (
+        <Shell
+          title={`Mock interview: ${card.target}`}
+          subtitle={`${card.questions.length} questions`}
+          href={card.href}
+          hrefLabel="Start answering"
+        >
+          <ol className="list-decimal space-y-0.5 pl-5">
+            {card.questions.slice(0, 5).map((q) => (
+              <li key={q.question}>
+                <span className="text-muted-foreground">{q.category}: </span>
+                {q.question}
+              </li>
+            ))}
+          </ol>
+        </Shell>
+      );
     case "roadmap":
       return (
         <Shell

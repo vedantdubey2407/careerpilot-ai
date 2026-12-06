@@ -682,6 +682,56 @@ async def save_job(config: RunnableConfig, job_id: str, status: TrackStatus = "s
     }
 
 
+# ====================================================================== interview agent
+@tool(response_format="content_and_artifact")
+async def generate_mock_interview(
+    config: RunnableConfig, target_role: str | None = None, job_id: str | None = None, count: int = 6
+) -> tuple[str, Artifact]:
+    """Create a mock interview session (HR, behavioural, resume, project, technical and posting questions,
+    grounded in the user's resume) that the user answers one question at a time on the Mock interviews page,
+    where each answer is scored against a rubric. Call when the user wants to practise."""
+    from app.services.interviews import service as iv
+
+    uid = _uid(config)
+    jid = _parse_uuid(job_id) if job_id else None
+    try:
+        async with get_sessionmaker()() as db:
+            sess = iv.serialize(
+                await iv.start(db, uid, role=target_role, job_id=jid, count=max(1, min(count, 10)), use_ai=False)
+            )
+    except AppError as exc:
+        return exc.message, {"type": "error"}
+    qs = [{"category": q["category_label"], "question": q["question"]} for q in sess["questions"]]
+    return json.dumps({"created": True, "target": sess["target"], "questions": qs}), {
+        "type": "interview",
+        "id": sess["id"],
+        "target": sess["target"],
+        "questions": qs,
+        "href": f"/interviews?id={sess['id']}",
+    }
+
+
+@tool(response_format="content_and_artifact")
+async def get_interview_history(config: RunnableConfig) -> tuple[str, Artifact]:
+    """The user's past mock interviews with per-criterion averages (1-5) and change since the previous one."""
+    from app.services.interviews import service as iv
+
+    uid = _uid(config)
+    async with get_sessionmaker()() as db:
+        rows = [iv.serialize(x, full=False) for x in await iv.history(db, uid)]
+    items = [
+        {
+            "target": r["target"],
+            "date": (r["created_at"] or "")[:10],
+            "status": r["status"],
+            "answered": r["progress"]["answered"],
+            "result": r["result"],
+        }
+        for r in rows[:10]
+    ]
+    return (json.dumps(items) if items else "No mock interviews yet."), {"type": "interview_history", "items": items}
+
+
 TOOLS: dict[str, BaseTool] = {
     t.name: t
     for t in (
@@ -704,5 +754,7 @@ TOOLS: dict[str, BaseTool] = {
         get_remembered_preferences,
         get_application_history,
         save_job,
+        generate_mock_interview,
+        get_interview_history,
     )
 }

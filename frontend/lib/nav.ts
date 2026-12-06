@@ -73,8 +73,7 @@ export const NAV: NavItem[] = [
     href: "/interviews",
     label: "Mock interviews",
     icon: Mic,
-    live: false,
-    phase: 9,
+    live: true,
     description: "Practise one question at a time and get rubric-based feedback on each answer.",
   },
   {

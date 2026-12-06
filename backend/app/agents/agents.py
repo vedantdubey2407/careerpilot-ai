@@ -124,8 +124,16 @@ AGENTS: dict[str, AgentSpec] = {
             "Interview preparation: likely questions for a job or role, questions based on the user's resume, "
             "how to talk about their projects.",
             "You prepare interviews. Read the posting (fetch_job_details) and the user's background "
-            "(get_candidate_profile, search_my_documents), then write specific questions tied to both.",
-            ("fetch_job_details", "get_candidate_profile", "search_my_documents"),
+            "(get_candidate_profile, search_my_documents), then write specific questions tied to both. When the "
+            "user wants to practise, create a session with generate_mock_interview (they answer and get scored on "
+            "the Mock interviews page); use get_interview_history for how they've been doing.",
+            (
+                "fetch_job_details",
+                "get_candidate_profile",
+                "search_my_documents",
+                "generate_mock_interview",
+                "get_interview_history",
+            ),
             "Preparing interview questions",
         ),
         AgentSpec(
@@ -158,6 +166,8 @@ def _summarise_artifact(a: dict) -> str:
         return f"{len(a.get('items', []))} passages"
     if t == "resume_analysis" and not a.get("empty"):
         return f"score {a.get('overall_score')}"
+    if t == "interview":
+        return f"{len(a.get('questions', []))} questions ready"
     if t == "skill_gaps":
         return f"{len(a.get('gaps', []))} gaps ranked"
     if t == "market":

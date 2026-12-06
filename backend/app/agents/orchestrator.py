@@ -201,6 +201,7 @@ async def run_agent(state: CareerState, config: RunnableConfig) -> dict[str, Any
             "skill_priorities",
             "market",
             "roadmap",
+            "interview",
             "resume_analysis",
             "rewrite",
             "applications",

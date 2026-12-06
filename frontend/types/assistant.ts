@@ -59,6 +59,13 @@ export type Card =
       top_skills: { skill: string; postings: number; share: number }[];
     }
   | {
+      type: "interview";
+      id: string;
+      target: string;
+      questions: { category: string; question: string }[];
+      href: string;
+    }
+  | {
       type: "roadmap";
       id: string;
       title: string;

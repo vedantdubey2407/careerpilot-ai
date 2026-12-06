@@ -32,7 +32,11 @@ FIRST_TOOL = {
         else {"name": "analyze_skill_gaps", "args": {}}
     ),
     "Career Coach Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
-    "Interview Agent": lambda task, ids: {"name": "get_candidate_profile", "args": {}},
+    "Interview Agent": lambda task, ids: (
+        {"name": "generate_mock_interview", "args": {"count": 4}}
+        if re.search(r"\b(practi[cs]e|mock)\b", task, re.I)
+        else {"name": "get_candidate_profile", "args": {}}
+    ),
     "Application Agent": lambda task, ids: (
         {"name": "save_job", "args": {"job_id": ids[0], "status": "saved"}}
         if ids and re.search(r"\bsave\b", task, re.I)
@@ -85,6 +89,32 @@ def respond(body: dict) -> dict:
                         }
                         for i, skills in ids
                     ],
+                }
+            )
+        }
+    if "You write interview questions" in sys:
+        return {"content": json.dumps({"questions": []})}  # the backend falls back to its grounded templates
+    if "interview coach" in sys:
+        m = re.search(r"<<<CANDIDATE ANSWER\n(.*?)\nCANDIDATE ANSWER>>>", msgs[-1]["content"], re.S)
+        answer = (m.group(1) if m else "").strip()
+        first = re.split(r"(?<=[.!?])\s", answer)[0]
+
+        def c(score):
+            return {"score": score, "reason": "Scored by the scripted test model."}
+
+        return {
+            "content": json.dumps(
+                {
+                    "technical_correctness": c(3),
+                    "conceptual_understanding": c(3),
+                    "clarity": c(4),
+                    "relevance": c(4),
+                    "depth": c(3),
+                    "communication": c(4),
+                    "strengths": ["Gives a concrete example"],
+                    "improvements": ["Add how you checked the result"],
+                    "feedback": "Clear and relevant; add more depth on how you verified the outcome.",
+                    "improved_answer": first,
                 }
             )
         }

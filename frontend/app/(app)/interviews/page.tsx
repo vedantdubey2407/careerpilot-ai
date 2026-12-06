@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PlannedFeature } from "@/components/common/planned-feature";
-import { NAV } from "@/lib/nav";
+import { InterviewsView } from "@/components/interviews/interviews-view";
 
 export const metadata: Metadata = { title: "Mock interviews" };
 
 export default function Page() {
-  return <PlannedFeature item={NAV.find((n) => n.href === "/interviews")!} />;
+  return (
+    <Suspense>
+      <InterviewsView />
+    </Suspense>
+  );
 }
