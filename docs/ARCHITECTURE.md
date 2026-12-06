@@ -59,6 +59,89 @@ flowchart TD
   RF -->|already revoked| THEFT[revoke entire family -> 401 refresh_reuse]
 ```
 
+## System context
+
+```mermaid
+flowchart TB
+  subgraph Public
+    B[Browser]
+  end
+  subgraph Private network
+    F[Next.js frontend<br/>pages + /api/v1 proxy]
+    A[FastAPI backend]
+    W[arq worker]
+    PG[(PostgreSQL + pgvector<br/>data, vectors, LangGraph checkpoints)]
+    R[(Redis<br/>queue, rate limits, locks)]
+    S[(Files<br/>volume or S3)]
+  end
+  B -->|HTTPS| F --> A
+  A --> PG & R & S
+  W --> PG & R & S
+  A -.-> LLM[AI provider]
+  W -.-> JP[Job providers]
+  A -.-> EM[Embedding model<br/>local ONNX]
+  W -.-> EM
+```
+
+The browser only ever talks to the frontend. The refresh cookie is first-party and the backend has no public
+port (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+
+## Background work
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as API
+  participant Q as Redis (arq)
+  participant W as Worker
+  participant DB as Postgres
+  U->>A: POST /resume/upload (file)
+  A->>DB: resume row, status=uploaded
+  A->>Q: enqueue process_resume
+  A-->>U: 201 + resume id
+  W->>Q: take job
+  W->>DB: processing → extract, parse, check, embed → parsed (or failed, with a reason)
+  U->>A: GET resume status (polls)
+  Note over W: cron: ingest_jobs every INGEST_SCHEDULE_HOURS<br/>fetch → normalise → dedupe → embed → expire
+```
+
+`TASK_MODE=inline` runs the same functions in-process for tests and single-process development. Jobs are
+idempotent, so a retried job can't duplicate data.
+
+## Assistant request
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as /career/chat (SSE)
+  participant O as Orchestrator (LangGraph)
+  participant S as Specialist agent
+  participant T as Tools → services
+  U->>A: message
+  A->>O: run thread (Redis lock: one answer per conversation at a time)
+  O->>O: route: which specialists are needed
+  loop each specialist
+    O->>S: task + context
+    S->>T: tool calls (user-scoped)
+    T-->>S: results + source ids
+    A-->>U: step events
+  end
+  O->>O: compose answer, check citations against sources
+  A-->>U: answer, cards, sources
+  Note over O,T: write actions (save job) pause for approval and resume on the user's answer
+```
+
+## Observability
+
+- **Request logs:** JSON lines with request id, route, status and latency. Secrets, emails and phone numbers
+  are redacted.
+- **`llm_calls`:** one row per provider request, holding metadata only (feature, model, outcome, latency, tokens).
+  Feeds the AI usage page and `python -m app.cli usage`.
+- **`agent_traces`:** each assistant step, with its tool, duration and outcome.
+- **`recommendation_runs`:** each match refresh (postings scored and kept, average and top score). The refresh
+  response also returns timings per stage (`timings_ms`).
+- **`ingestion_runs`:** each provider fetch, with counts and errors.
+
 ## Memory vs checkpointing
 
 - **LangGraph checkpoints** (Postgres saver, its own tables) hold short-term workflow and thread state.
@@ -78,7 +161,9 @@ frontend/
   lib/api/client.ts  fetch wrapper: in-memory access token, single-flight refresh, typed ApiError
   lib/auth.tsx       session restore on load, login/register/logout
   hooks/             TanStack Query hooks per resource
-  lib/nav.ts         navigation plus which build phase delivers each page
+  lib/nav.ts         navigation (label, icon, description per page)
+  components/analytics/  accessible SVG chart kit (tooltips, "Show as table")
+  screenshots/       Playwright script that captures docs/screenshots (not run in CI)
 ```
 
 Design tokens: ink `#14213D`, paper `#F6F8FB`, route blue `#2F5BEA`, signal amber `#F2A900` (reserved for

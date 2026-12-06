@@ -69,3 +69,29 @@ async def test_system_status_reports_without_secrets(client):
     assert body["integrations"]["llm"]["configured"] is False
     assert abs(sum(body["scoring_weights"].values()) - 1.0) < 1e-9
     assert "key" not in r.text.lower() and "secret" not in r.text.lower()
+
+
+def test_production_refuses_unsafe_settings():
+    import pytest
+
+    from app.config import Settings
+
+    strong = "x" * 40
+    ok = dict(
+        ENVIRONMENT="production",
+        SECRET_KEY=strong,
+        JWT_SECRET_KEY=strong,
+        CORS_ORIGINS="https://careerpilot.example.com",
+        FRONTEND_URL="https://careerpilot.example.com",
+        DEMO_JOBS_ENABLED="false",
+        STORAGE_PROVIDER="s3",
+    )
+    Settings(**ok).assert_production_safe()
+    for bad in ({"JWT_SECRET_KEY": "short"}, {"CORS_ORIGINS": "*"}, {"DEMO_JOBS_ENABLED": "true"}):
+        with pytest.raises(RuntimeError):
+            Settings(**{**ok, **bad}).assert_production_safe()
+    warns = Settings(
+        **{**ok, "FRONTEND_URL": "http://x.example.com", "STORAGE_PROVIDER": "local"}
+    ).production_warnings()
+    assert any("https" in w for w in warns) and any("STORAGE_PROVIDER" in w for w in warns)
+    assert Settings(ENVIRONMENT="development").production_warnings() == []

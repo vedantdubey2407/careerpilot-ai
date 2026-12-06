@@ -1,0 +1,15 @@
+# HTTPS reverse proxy for the single-server production stack (docker-compose.prod.yml).
+# Caddy gets and renews a Let's Encrypt certificate for $DOMAIN automatically.
+{$DOMAIN} {
+	encode zstd gzip
+	# Only the frontend is public. It proxies /api/v1 to the backend inside the private network,
+	# so cookies stay first-party and the backend has no public port.
+	reverse_proxy frontend:3000
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	request_body {
+		max_size 12MB
+	}
+}

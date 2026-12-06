@@ -219,8 +219,28 @@ class Settings(BaseSettings):
         if not self.is_production:
             return
         for name in ("SECRET_KEY", "JWT_SECRET_KEY"):
-            if getattr(self, name).get_secret_value() in ("", "change-me-in-env"):
-                raise RuntimeError(f"{name} must be set to a strong value in production")
+            value = getattr(self, name).get_secret_value()
+            if value in ("", "change-me-in-env") or len(value) < 32:
+                raise RuntimeError(f"{name} must be set to a strong value (32+ characters) in production")
+        if "*" in self.CORS_ORIGINS:
+            raise RuntimeError("CORS_ORIGINS can't be '*' in production; list your frontend's origin")
+        if self.DEMO_JOBS_ENABLED:
+            raise RuntimeError("DEMO_JOBS_ENABLED must be false in production (sample postings aren't real jobs)")
+
+    def production_warnings(self) -> list[str]:
+        """Settings that work but are probably wrong for a real deployment (logged at startup)."""
+        if not self.is_production:
+            return []
+        out = []
+        if not self.FRONTEND_URL.startswith("https://"):
+            out.append("FRONTEND_URL isn't https: refresh cookies are sent only over HTTPS in production")
+        if any(o.startswith("http://localhost") for o in self.CORS_ORIGINS):
+            out.append("CORS_ORIGINS still allows localhost")
+        if self.STORAGE_PROVIDER == "local":
+            out.append("STORAGE_PROVIDER=local: resume files live on this machine's disk; back up the volume")
+        if not self.llm_configured:
+            out.append("No AI provider configured: the assistant, interviews scoring and documents are off")
+        return out
 
 
 @lru_cache

@@ -45,6 +45,8 @@ async def lifespan(_: FastAPI):
     s = get_settings()
     s.assert_production_safe()
     get_logger("startup").info("starting", environment=s.ENVIRONMENT, llm_configured=s.llm_configured)
+    for w in s.production_warnings():
+        get_logger("startup").warning("production_config", warning=w)
     if s.llm_configured:
         # Create the checkpointer tables before serving: its migrations use CREATE INDEX CONCURRENTLY,
         # which must not run while request transactions are open.

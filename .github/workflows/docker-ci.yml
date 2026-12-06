@@ -4,9 +4,9 @@ name: docker-ci
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "frontend/**", "docker-compose.yml", ".github/workflows/docker-ci.yml"]
+    paths: ["backend/**", "frontend/**", "docker-compose*.yml", "deploy/**", ".github/workflows/docker-ci.yml"]
   pull_request:
-    paths: ["backend/**", "frontend/**", "docker-compose.yml", ".github/workflows/docker-ci.yml"]
+    paths: ["backend/**", "frontend/**", "docker-compose*.yml", "deploy/**", ".github/workflows/docker-ci.yml"]
 
 jobs:
   build:
@@ -26,4 +26,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
       - name: Compose file is valid
         if: matrix.service == 'backend'
-        run: cp .env.example .env && docker compose config --quiet
+        run: |
+          cp .env.example .env && docker compose config --quiet
+          cp .env.production.example .env.production
+          docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet

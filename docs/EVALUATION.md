@@ -3,6 +3,18 @@
 Rule: only numbers produced by running the code go in this file, each with the data, model and commit
 that produced it. Nothing is estimated or carried over from elsewhere.
 
+## Summary
+
+| Area | Data | Best recorded result | Section |
+|---|---|---|---|
+| Job retrieval | 13 queries × 14 postings, graded | Hybrid NDCG@5 0.942, recall@5 0.981 (fastembed) | [link](#job-retrieval-keyword-vs-semantic-vs-hybrid) |
+| Match ranking | 6 personas, graded | NDCG@5 0.981; beats every single signal | [link](#recommendation-ranking) |
+| Agent routing | 24–28 requests | Model router recall 1.000, exact 0.917 | [link](#agent-routing) |
+| RAG | 15 questions | hit@4 1.000, MRR 0.903, citation validity 1.000 | [link](#rag-retrieval-and-faithfulness) |
+| Resume parsing | 8 synthetic resumes | Rules: all fields 1.0 except skills F1 0.981 (in-sample) | [link](#resume-parsing-phase-11) |
+| Assistant workflows | 10 requests | Harness only (scripted model) | [link](#assistant-workflows-phase-11) |
+| Performance | 4,856 real postings | Reads ≤ 30 ms median; refresh 0.4 s warm | [link](#api-performance-phase-11) |
+
 ## Job retrieval: keyword vs semantic vs hybrid
 
 **Harness:** `python -m app.evaluation.retrieval [--dataset ...] [--k 5]` (backend). It runs every
@@ -185,7 +197,8 @@ written by the developer would only measure agreement with the developer. What i
 small samples are flagged; trends appear only with two full windows; "not mentioned" is never reported as
 "missing"; gaps are ordered by importance × gap factor; roadmap resources come only from the curated list;
 AI-written milestones that promise outcomes, use percentages, drop their skills or name skills outside the
-plan are replaced by template text. A live check on the 4,404 collected postings is pending.
+plan are replaced by template text. The owner checked the skill-gap and roadmap pages on the live postings
+(2026-12-06) and found them correct; that is a manual check, not a metric.
 
 ## RAG retrieval and faithfulness
 
@@ -317,10 +330,23 @@ loading postings 194 ms, scoring 66 ms, saving 90 ms, everything else under 15 m
 cold start (model load plus cold database caches after a restart), not matching itself. The backend now loads
 the embedding model in the background at startup, so the first user doesn't wait for it.
 
-In the development container: In the development container: "After" caches computed market statistics per role and location (they're the same for every user, and reset
+In the development container, "after" caches computed market statistics per role and location (they're the same for every user, and reset
 when postings change). Cache effectiveness: first market request 154 ms, then 5.4 ms median (28x). One match
 refresh: about 0.4 s. These are development-container numbers; the owner's machine and real postings differ.
 
-## Still to come
+## Live AI usage (Phase 10)
 
-Latency, token usage and completion rates from `agent_traces` (Phase 10).
+`python -m app.cli usage --days N` reads `llm_calls` (metadata only). Owner's machine, 2026-12-06: the
+assistant's real model calls succeeded, including tool calling. The failed steps (matching and skill-gap
+specialists on 2026-12-05) were OpenRouter free-tier rate limits (`OpenAIRateLimitError`), which the
+assistant reported to the user as a rate limit rather than an answer.
+
+## What's still open
+
+- Resume parsing with the real model (`python -m app.evaluation.resume_parsing --model --delay 4`).
+- Assistant workflows with the real model (`python -m app.evaluation.agents --delay 6`).
+- The model router on the 28-item routing set (`python -m app.evaluation.routing --model --delay 4`).
+
+All three need a fresh OpenRouter daily quota. Every dataset here is small and mostly synthetic or
+developer-labelled: the results show the system behaves as designed and catch regressions. They are not
+accuracy claims for arbitrary real users.

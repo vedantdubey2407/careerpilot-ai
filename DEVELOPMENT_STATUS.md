@@ -1,6 +1,7 @@
 # Development Status
 
-Last updated: 2026-12-06. Current phase: **Phase 11 (quality assurance) done. Next: Phase 12 (deployment and documentation).**
+Last updated: 2026-12-07. **All 12 phases done.** The [definition of done](#definition-of-done-spec-section-29) audit
+below says, item by item, how each part was verified and what is still open.
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -13,14 +14,14 @@ as done unless it was run.
 | 2 | FastAPI, Postgres+pgvector, Redis, SQLAlchemy, Alembic, auth, Compose, health | ✅ Done — see verification |
 | 3 | Next.js frontend foundation, auth screens, layout, dashboard shell, API client | ✅ Done (see verification) |
 | 4 | Resume intelligence (upload, extraction, LLM parsing, analysis, versions) | ✅ Done (see verification) |
-| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
-| 6 | Recommendation engine, explanations, feedback | ✅ Done (real-model eval done; live-postings check pending) |
-| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (verified with a scripted model; real-LLM evals pending) |
+| 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Done (live ingest on the owner's machine; Adzuna not run live, no key) |
+| 6 | Recommendation engine, explanations, feedback | ✅ Done (real-embedding eval done; refresh timed on 4,856 live postings) |
+| 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (real-model routing and RAG evals done; workflow eval with the real model pending) |
 | 8 | Skill gaps, roadmaps, market insights | ✅ Done (checked on live postings by the owner) |
 | 9 | Interviews, application tracker, document generation | ✅ Done (verified with a scripted model; real-model check pending) |
 | 10 | Analytics, observability, advanced features | ✅ Done (verified offline) |
 | 11 | QA: Playwright E2E, full CI | ✅ Done |
-| 12 | Deployment docs, evaluation reports | ⏳ Next |
+| 12 | Deployment, documentation, evaluation report | ✅ Done (production stack validated and built in CI; not deployed to a public server) |
 
 ## Phase 2 — verified
 
@@ -55,10 +56,10 @@ environment). The CI workflow runs the backend suite against `pgvector/pgvector:
 
 | Integration | Status |
 |---|---|
-| LLM provider | Implemented (OpenRouter / any OpenAI-compatible endpoint, fallback model, structured output, tool calling). Not run against a real model yet: needs a key. Optional for everything except the assistant. |
+| LLM provider | OpenRouter verified live on the owner's machine (free Nemotron 3 Ultra): routing and RAG evaluations, assistant answers with tool calling. Free-tier rate limits hit during testing and reported as such. Optional for everything except the assistant, interview scoring and documents. |
 | Embeddings | fastembed MiniLM verified live (2026-12-04/05); lexical fallback for offline use. |
-| Job providers | Remotive, Arbeitnow, Greenhouse, Lever verified live; live ingest of 4,404 postings (2026-12-05). Adzuna untested (no key). |
-| Object storage | Local and S3-compatible adapters (Phase 4). |
+| Job providers | Remotive, Arbeitnow, Greenhouse, Lever verified live; 4,404 postings ingested (2026-12-05), 4,857 active by 2026-12-06. Adzuna tested with mocked responses only (no key). |
+| Object storage | Local verified. S3-compatible adapter implemented; only its configuration checks are tested, it hasn't been run against a real bucket. |
 
 ## Phase 3 — verified
 
@@ -561,11 +562,60 @@ colour only (now underlined). Automated checks don't replace a keyboard and scre
 **Not verified yet:** the agent and resume evaluations with your real model, and the performance run on
 your machine's 4,404 real postings. Commands are in docs/EVALUATION.md.
 
-## Next steps (Phase 12: deployment and documentation)
+## Phase 12 — deployment and documentation (verified)
 
-1. Deployment guide (environment, secrets, migrations, backups, scaling the worker, HTTPS).
-2. Final evaluation report with every recorded result, and a polished README.
-3. Architecture and user documentation review.
+**Production setup**
+- `docker-compose.prod.yml`: Caddy (automatic HTTPS) → frontend → backend. Postgres, Redis (password
+  required) and the worker are on the private network, with no host ports except 80/443. Migrations run as a
+  one-off service before the backend starts. `restart: unless-stopped`, graceful stop periods.
+- `.env.production.example`, tracked; `.env.production` stays git-ignored. The backend now **refuses to
+  start** in production with secrets under 32 characters, `*` in CORS or sample data enabled. It logs
+  warnings for a non-https frontend URL, localhost CORS, local file storage or no AI provider (new test).
+- CI (docker-ci) validates both compose files and builds both images.
+- **Not verified:** a deployment to a real server with a domain and certificate (this environment has no
+  Docker daemon or public host). The steps are in docs/DEPLOYMENT.md.
+
+**Documentation**
+- README rewritten to cover every item in spec section 26, with 10 screenshots (8 of them new, captured by
+  `frontend/screenshots/capture.spec.ts` using the labelled sample postings and the scripted test model; the
+  README says so).
+- New: docs/DEPLOYMENT.md (one-server and managed-services setups, checklist, backups, monitoring, scaling)
+  and docs/INTEGRATIONS.md (every external service, how to enable it, its limits and verification status).
+- docs/ARCHITECTURE.md: system context, background work, assistant request and observability diagrams.
+- docs/EVALUATION.md: summary table, live AI usage, and the list of evaluations still open.
+- Corrected stale claims along the way: charts are our own SVG kit (not Recharts), embeddings use fastembed,
+  Adzuna and S3 are marked as not run live.
+
+**Checks:** backend 271 tests passed (coverage 83%), ruff and mypy clean.
+
+## Definition of done (spec section 29)
+
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Register and log in | ✅ | E2E `auth-onboarding.spec.ts`; backend auth tests (rotation, reuse detection) |
+| 2 | Onboarding | ✅ | E2E; preferences validated server-side |
+| 3 | Upload a real resume | ✅ | PDF and DOCX through the real upload pipeline in E2E (fictional resume); OCR path tested. Content checks, size limits and zip-bomb checks tested |
+| 4 | Structured extraction | ✅ | Rules + optional LLM with grounding checks; parsing eval (8 resumes, rules). ⚠️ LLM parsing eval with the real model not run yet |
+| 5 | Inspect and correct the profile | ✅ | E2E `resume.spec.ts` (edit, confirm, versions) |
+| 6 | Real external job listings | ✅ | 4 providers verified live, 4,857 active postings on the owner's machine. ⚠️ Adzuna not run live (no key) |
+| 7 | Descriptions embedded and indexed | ✅ | fastembed MiniLM live, HNSW index; unchanged postings not re-embedded (test) |
+| 8 | Semantic and hybrid search | ✅ | Retrieval eval: hybrid NDCG@5 0.942 with real embeddings; E2E `jobs.spec.ts` |
+| 9 | Explainable scores | ✅ | Every score opens into its calculation; ranking eval NDCG@5 0.981; E2E `matches.spec.ts` |
+| 10 | Missing skills | ✅ | Skill-gap tests (exact counts, small-sample flags); owner checked on live postings |
+| 11 | Career roadmap | ✅ | E2E `career.spec.ts` (build, edit, reorder, progress); AI wording checked or replaced by templates |
+| 12 | LangGraph coordinates tools and agents | ✅ | Real model on the owner's machine (assistant steps with tool calls succeeded); routing eval recall 1.000; E2E with the scripted model. ⚠️ Workflow eval with the real model pending (quota) |
+| 13 | RAG answers from retrieved evidence | ✅ | Real-model eval: hit@4 1.000, citation validity 1.000, no unsupported numbers |
+| 14 | Memory persists across sessions | ✅ | E2E `assistant.spec.ts` (remember, review, forget); consent required |
+| 15 | Practise interviews | ✅ | E2E `interviews.spec.ts` with the scripted model. ⚠️ Real-model questions and scoring not yet checked |
+| 16 | Track applications | ✅ | E2E `applications.spec.ts`; synced with match feedback |
+| 17 | Analytics from stored data | ✅ | E2E `analytics.spec.ts` (empty first, then real activity); AI usage from `llm_calls` on the owner's machine |
+| 18 | User data isolated | ✅ | Every route without a token → 401 (schema walk); cross-user 404 on every resource; account deletion leaves no rows |
+| 19 | Core tests pass | ✅ | backend-ci, frontend-ci, docker-ci on every push |
+| 20 | Deployable from documented instructions | ✅ / ⚠️ | Production stack validated and images built in CI; docs/DEPLOYMENT.md. Not yet deployed to a public server |
+
+**What needs the owner's machine or quota to close:** the three real-model evaluations (resume parsing,
+assistant workflows, routing on 28 items), a real-model check of interview scoring and document drafts, an
+Adzuna key if India-wide coverage is wanted, and a first real deployment.
 
 ## How to run what exists
 

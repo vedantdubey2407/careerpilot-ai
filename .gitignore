@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -19,3 +20,6 @@ test-results/
 
 # Redis snapshots from local runs
 dump.rdb
+.coverage
+coverage.xml
+htmlcov/
