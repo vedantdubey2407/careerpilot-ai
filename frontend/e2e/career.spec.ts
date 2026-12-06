@@ -98,7 +98,7 @@ test("a roadmap can be built, edited, reordered and ticked off", async ({ page }
 test("the assistant can build a roadmap and link to it", async ({ page }) => {
   await withResume(page, "assistant-roadmap");
   await page.getByRole("link", { name: "Assistant" }).first().click();
-  await page.getByLabel("Message").fill("Make me a learning roadmap for backend roles");
+  await page.getByRole("textbox", { name: "Message" }).fill("Make me a learning roadmap for backend roles");
   await page.getByRole("button", { name: "Send" }).click();
   const answer = page.getByRole("article").last();
   await expect(answer.getByText("Here's what I found for your request.")).toBeVisible({ timeout: 30_000 });

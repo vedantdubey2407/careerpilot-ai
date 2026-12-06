@@ -57,7 +57,7 @@ test("memory needs consent, records stated preferences, and can be forgotten", a
   await expect(page.getByText("Memory is on")).toBeVisible();
 
   await page.getByRole("link", { name: "Assistant" }).first().click();
-  await page.getByLabel("Message").fill("I prefer remote roles from now on.");
+  await page.getByRole("textbox", { name: "Message" }).fill("I prefer remote roles from now on.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/Remembered: Remote/)).toBeVisible({ timeout: 30_000 });
 
@@ -72,17 +72,17 @@ test("memory needs consent, records stated preferences, and can be forgotten", a
 test("saving a job waits for approval", async ({ page }) => {
   await withResume(page, "approve");
   await page.getByRole("link", { name: "Assistant" }).first().click();
-  await page.getByLabel("Message").fill("Find backend internships and save the top one");
+  await page.getByRole("textbox", { name: "Message" }).fill("Find backend internships and save the top one");
   await page.getByRole("button", { name: "Send" }).click();
 
   const approval = page.getByRole("region", { name: "Action waiting for your approval" });
   await expect(approval).toBeVisible({ timeout: 30_000 });
   await expect(approval.getByText(/^Mark “.+” at .+ as saved in your tracker\?$/)).toBeVisible();
-  await expect(page.getByLabel("Message")).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeDisabled();
   await approval.getByRole("button", { name: "Approve" }).click();
 
   await expect(page.getByText(/^Marked “.+” as saved\.$/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByLabel("Message")).toBeEnabled();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeEnabled();
 
   await page.getByRole("link", { name: "Matches" }).first().click();
   await page.getByRole("tab", { name: /Saved/ }).click();
