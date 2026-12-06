@@ -243,6 +243,18 @@ export function ApplicationDetail({ app, onClose }: { app: Application | null; o
                     {app.job && !app.job.is_active ? " · posting closed" : ""}
                   </Dialog.Description>
                   <div className="mt-1 flex flex-wrap gap-3 text-sm">
+                    <Link
+                      href={`/documents?kind=cover_letter&application=${app.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      Draft a cover letter
+                    </Link>
+                    <Link
+                      href={`/documents?kind=followup&application=${app.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      Draft a follow-up
+                    </Link>
                     {app.job_id && (
                       <Link href={`/jobs/${app.job_id}`} className="text-primary hover:underline">
                         Posting details

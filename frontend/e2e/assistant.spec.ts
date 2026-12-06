@@ -77,7 +77,7 @@ test("saving a job waits for approval", async ({ page }) => {
 
   const approval = page.getByRole("region", { name: "Action waiting for your approval" });
   await expect(approval).toBeVisible({ timeout: 30_000 });
-  await expect(approval.getByText(/^Mark “.+” at .+ as saved\?$/)).toBeVisible();
+  await expect(approval.getByText(/^Mark “.+” at .+ as saved in your tracker\?$/)).toBeVisible();
   await expect(page.getByLabel("Message")).toBeDisabled();
   await approval.getByRole("button", { name: "Approve" }).click();
 
@@ -87,4 +87,8 @@ test("saving a job waits for approval", async ({ page }) => {
   await page.getByRole("link", { name: "Matches" }).first().click();
   await page.getByRole("tab", { name: /Saved/ }).click();
   await expect(page.getByRole("region", { name: "Saved matches" }).locator("article")).toHaveCount(1);
+
+  // The approved action also put it on the application board.
+  await page.getByRole("link", { name: "Applications" }).first().click();
+  await expect(page.getByRole("region", { name: /^Saved/ }).locator("li")).toHaveCount(1);
 });

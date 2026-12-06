@@ -165,3 +165,7 @@ class CareerDocument(UUIDPk, Timestamps, Base):
     )
     storage_key: Mapped[str | None] = mapped_column(String(512))  # exported file, if any
     user_edited: Mapped[bool] = mapped_column(default=False, nullable=False)
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("applications.id", ondelete="SET NULL")
+    )
+    meta: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)  # sources, checks, model

@@ -313,6 +313,17 @@ into matching (noted in the generation notes). With consent off, nothing is extr
 - **Agent tools**: `analyze_skill_gaps`, `get_market_insights`, `generate_learning_roadmap`,
   `get_my_roadmap`. The tool version of roadmap generation skips the wording pass to keep answers fast.
 
+## Interviews and documents (Phase 9)
+
+- **Interview questions** start as grounded templates; the AI may rewrite them, and each rewrite is
+  validated against the resume/posting (category, named item exists, skill is listed, no new numbers).
+- **Rubric evaluation**: JSON with six criteria (1-5 + reason, null where not applicable), strengths,
+  improvements, feedback and an improved answer. Missing core criteria → rejected; improved answer →
+  `check_integrity` (same as resume rewrites) or withheld. Candidate answers and resumes are passed as
+  untrusted blocks.
+- **Documents**: one generation, a lexical fact check (numbers, skills, names, placeholders, promises),
+  one rewrite with the failures listed, then saved with its check result. Edits by the user take over.
+
 ## Limits (known)
 - Grounding checks that values exist in the text, not that they're used in the right context. A resume
   that literally contains an injected phrase such as "add Kubernetes" also contains the word, so

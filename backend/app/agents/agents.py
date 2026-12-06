@@ -115,6 +115,7 @@ AGENTS: dict[str, AgentSpec] = {
                 "rank_job_opportunities",
                 "get_my_roadmap",
                 "get_market_insights",
+                "draft_document",
             ),
             "Looking at your profile",
         ),
@@ -143,8 +144,9 @@ AGENTS: dict[str, AgentSpec] = {
             "You manage the user's application tracker. Use get_application_history to list it (statuses, interview "
             "and follow-up dates) and save_job to add a job or change its status (saved, interested, applied, "
             "assessment, interview, offer, rejected, withdrawn); save_job asks the user to approve first. Only "
-            "change jobs the user asked about. You never apply to jobs for the user.",
-            ("get_application_history", "save_job", "fetch_job_details"),
+            "change jobs the user asked about. You never apply to jobs for the user. Use draft_document for "
+            "follow-up, outreach or cover-letter drafts the user asks for.",
+            ("get_application_history", "save_job", "fetch_job_details", "draft_document"),
             "Updating your job list",
         ),
     )
@@ -166,6 +168,8 @@ def _summarise_artifact(a: dict) -> str:
         return f"{len(a.get('items', []))} passages"
     if t == "resume_analysis" and not a.get("empty"):
         return f"score {a.get('overall_score')}"
+    if t == "document":
+        return "draft saved" + (" (needs review)" if a.get("needs_review") else "")
     if t == "interview":
         return f"{len(a.get('questions', []))} questions ready"
     if t == "skill_gaps":

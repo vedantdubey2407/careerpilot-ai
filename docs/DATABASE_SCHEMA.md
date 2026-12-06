@@ -53,6 +53,13 @@ erDiagram
 - `learning_milestones.skills` (canonical names), `target_date`, `notes`, `user_edited`.
 - Index `ix_learning_progress_milestone`.
 
+## Migration 0005 (Phase 9)
+
+- `career_documents.meta` (JSONB: checks, model, attempts, tone, target, project) and
+  `career_documents.application_id` (FK, SET NULL).
+- Applications, interview sessions/questions/answers already existed from 0001; Phase 9 uses
+  `applications.status_history` for the audit trail and `interview_answers.scores` for the rubric result.
+
 ## Notable design choices
 
 | Table | Notes |

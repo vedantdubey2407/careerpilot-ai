@@ -732,6 +732,56 @@ async def get_interview_history(config: RunnableConfig) -> tuple[str, Artifact]:
     return (json.dumps(items) if items else "No mock interviews yet."), {"type": "interview_history", "items": items}
 
 
+# ====================================================================== documents
+@tool(response_format="content_and_artifact")
+async def draft_document(
+    config: RunnableConfig,
+    kind: Literal[
+        "cover_letter",
+        "recruiter_outreach",
+        "followup",
+        "interview_introduction",
+        "professional_summary",
+        "linkedin_summary",
+        "project_description",
+    ],
+    job_id: str | None = None,
+    application_id: str | None = None,
+    project: str | None = None,
+) -> tuple[str, Artifact]:
+    """Draft a career document from the user's resume (and the posting or tracker entry it's for), checked
+    for invented facts. Saved on the Documents page for the user to edit and export. Follow-ups need an
+    application_id from get_application_history; project descriptions need a project name from the resume."""
+    from app.services import documents as docs
+
+    uid = _uid(config)
+    data = {
+        "kind": kind,
+        "job_id": _parse_uuid(job_id) if job_id else None,
+        "application_id": _parse_uuid(application_id) if application_id else None,
+        "project": project,
+    }
+    try:
+        async with get_sessionmaker()() as db:
+            d = docs.serialize(await docs.generate(db, uid, data))
+    except AppError as exc:
+        return exc.message, {"type": "error"}
+    card = {
+        "type": "document",
+        "id": d["id"],
+        "title": d["title"],
+        "kind_label": d["kind_label"],
+        "excerpt": d["content"][:400],
+        "needs_review": d["needs_review"],
+        "warnings": d["checks"].get("warnings", []),
+        "href": f"/documents?id={d['id']}",
+    }
+    note = "Saved to Documents for the user to review and edit."
+    if d["needs_review"]:
+        note += " It failed some fact checks: " + " ".join(d["checks"]["errors"])
+    return json.dumps({"title": d["title"], "content": d["content"], "note": note}), card
+
+
 TOOLS: dict[str, BaseTool] = {
     t.name: t
     for t in (
@@ -756,5 +806,6 @@ TOOLS: dict[str, BaseTool] = {
         save_job,
         generate_mock_interview,
         get_interview_history,
+        draft_document,
     )
 }

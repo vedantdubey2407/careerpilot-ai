@@ -105,6 +105,35 @@ your resume/profile", not "you lack this skill". It's `null` until you have skil
 | PATCH/DELETE | `/career/roadmap/{id}/milestones/{mid}` | PATCH any of title, objective, topics, project, estimated_hours, target_date, notes, resources, `status` (+ `progress_note`); completion is logged |
 | PUT | `/career/roadmap/{id}/order` | `{ids}`: every milestone id exactly once |
 
+## Applications
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/applications?status=&q=` | `{items, counts (per status), total}`; items carry `status_history`, dates, recruiter, `followup_due`, and the linked job if any |
+| POST | `/applications` | `{job_id}` or `{company, role}` plus optional status, dates, recruiter, notes, `note`. 409 `duplicate_application` (`details.id`), 400 `missing_fields`, 404 unknown job |
+| GET | `/applications/reminders?days=7` | Open entries with a follow-up due within `days` (overdue included) |
+| GET/PATCH/DELETE | `/applications/{id}` | PATCH any field or `status` (+ `note`, logged). DELETE also clears the job's match feedback |
+
+## Mock interviews
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/interviews/start` | `{role? \| job_id?, count (1-10), categories?}` → session with questions (`source`: template \| ai, `about`). 400 `no_target`. AI rate limit |
+| POST | `/interviews/answer` | `{session_id, question_id, answer}` → `{evaluation, session}`. Evaluation: `method` (ai_rubric \| basic_checks), six `scores` (1-5 or null with reason), `average`, `subjective`, strengths, improvements, feedback, `improved_answer` or `improved_answer_withheld`. 400 `interview_finished` |
+| POST | `/interviews/evaluate` | `{session_id}`: finish and summarise (`result.criteria`, overall, strongest/weakest, `compared_with`). 400 `nothing_answered` |
+| GET | `/interviews/history` | Sessions without answers |
+| GET/DELETE | `/interviews/{id}` | |
+
+## Documents
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/documents/kinds` | Kinds with what each needs (target, application, project) and word range |
+| POST | `/documents/generate` | `{kind, job_id?, application_id?, target_role?, project?, tone?, notes?}` → document with `checks {passed, errors, warnings, words}` and `needs_review`. 400 `no_profile`, `needs_target`, `needs_application`, `needs_project`, `use_resume_module`; 503 `llm_not_configured` / `llm_unavailable` |
+| GET | `/documents` | Your documents, newest first |
+| GET/PATCH/DELETE | `/documents/{id}` | PATCH `{title?, content?}` (content edits mark it `user_edited`) |
+| GET | `/documents/{id}/export?format=pdf\|docx` | File download |
+
 ## Memory
 | Method | Path | Notes |
 |---|---|---|

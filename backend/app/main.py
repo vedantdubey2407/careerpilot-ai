@@ -10,6 +10,7 @@ from app.api.applications.routes import router as applications_router
 from app.api.auth.routes import router as auth_router
 from app.api.career.intel import router as career_intel_router
 from app.api.career.routes import router as career_router
+from app.api.documents.routes import router as documents_router
 from app.api.health.routes import router as health_router
 from app.api.health.routes import system_router
 from app.api.interviews.routes import router as interviews_router
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(recommendations_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(applications_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(interviews_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
+    app.include_router(documents_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     app.include_router(system_router, prefix=s.API_V1_PREFIX, dependencies=api_limit)
     return app
 

@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MessagesSquare,
   Mic,
+  PenLine,
   Route,
   Settings,
   Sparkles,
@@ -82,6 +83,13 @@ export const NAV: NavItem[] = [
     icon: ClipboardList,
     live: true,
     description: "Track every application from saved to offer on a board, with notes and follow-up reminders.",
+  },
+  {
+    href: "/documents",
+    label: "Documents",
+    icon: PenLine,
+    live: true,
+    description: "Cover letters, outreach and follow-ups written from your resume and checked for invented facts.",
   },
   {
     href: "/analytics",

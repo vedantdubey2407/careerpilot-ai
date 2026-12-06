@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-06. Current phase: **Phase 8 (skill gaps, roadmaps, market insights) done and verified offline; check against live postings pending. Next: Phase 9 (interviews, application tracker, documents).**
+Last updated: 2026-12-06. Current phase: **Phase 9 (application tracker, mock interviews, documents) done and verified with a scripted model; real-model check pending. Next: Phase 10 (analytics, observability).**
 
 This file is the source of truth for what is actually implemented and verified. Nothing is listed
 as done unless it was run.
@@ -16,9 +16,9 @@ as done unless it was run.
 | 5 | Job providers, ingestion, normalization, embeddings, hybrid search | ✅ Built and tested offline. APIs and model verified live. ⚠️ Live ingest and eval pending |
 | 6 | Recommendation engine, explanations, feedback | ✅ Done (real-model eval done; live-postings check pending) |
 | 7 | LangGraph agents, orchestrator, RAG, memory, streaming | ✅ Done (verified with a scripted model; real-LLM evals pending) |
-| 8 | Skill gaps, roadmaps, market insights | ✅ Done (verified offline; live-postings check pending) |
-| 9 | Interviews, application tracker, document generation | ⏳ Next |
-| 10 | Analytics, observability, advanced features | ⬜ |
+| 8 | Skill gaps, roadmaps, market insights | ✅ Done (checked on live postings by the owner) |
+| 9 | Interviews, application tracker, document generation | ✅ Done (verified with a scripted model; real-model check pending) |
+| 10 | Analytics, observability, advanced features | ⏳ Next |
 | 11 | QA: Playwright E2E, full CI | ⬜ |
 | 12 | Deployment docs, evaluation reports | ⬜ |
 
@@ -405,12 +405,73 @@ build a roadmap with the OpenRouter model set, and record what was rejected in `
 roles; trends need weeks of ingestion history before they appear; "lack" does not remove a skill that
 your resume lists from matching (the resume still claims it).
 
-## Next steps (Phase 9)
+## Phase 9 — verified (scripted model)
 
-1. Mock interviews: questions from the posting and resume, answer evaluation with a rubric, improved
-   answers.
-2. Application tracker (statuses, dates, notes) beyond saved/applied feedback.
-3. Document generation (cover letters, tailored summaries) grounded in the resume, never inventing facts.
+**Application tracker** (`services/applications.py`, `/applications`)
+- One entry per collected job (unique constraint) and manual entries deduplicated by company + role
+  (punctuation/case-insensitive; 409 `duplicate_application` with the existing id).
+- Statuses saved → interested → applied → assessment → interview → offer, plus rejected and withdrawn.
+  Every change appends to `status_history` (status, time, by you / from matches, optional note);
+  `applied_at` is set when a job first becomes applied. Dates, recruiter name/email (validated), notes,
+  outcome, follow-up date; `/applications/reminders` lists open entries with a follow-up due within N days.
+- Kept in step with match feedback: saving / interested / applied on a match creates the entry or moves it
+  forward (never backwards, never out of a closed state); adding a collected job in the tracker records the
+  same feedback; undoing feedback removes an entry only the match created and you never touched; removing
+  an entry clears its match feedback.
+- Kanban page with drag and drop (and a status field for keyboard users), a detail panel, history, and a
+  follow-ups strip. The assistant's `save_job` (still approval-gated) now covers every tracker status, and
+  `get_application_history` reads the tracker. Nothing contacts employers or applies for you.
+
+**Mock interviews** (`services/interviews/`, `/interviews`)
+- Questions from grounded templates: HR and behavioural banks, project questions naming real resume
+  projects and their technologies, experience questions naming real roles, technical questions from the
+  posting's required skills or the role baseline (curated questions for 25 common skills), and posting
+  questions naming its requirements. With an AI provider the questions are rewritten and each is validated
+  (category, project/role must be on the resume, technical must test a listed skill, no numbers outside
+  the resume or posting); failures keep the template and the reasons are shown.
+- One question at a time; re-answering keeps earlier attempts. Evaluation: six criteria scored 1–5, each
+  with a reason; technical criteria are not applicable to HR/behavioural answers, which are labelled
+  subjective; a rubric missing its core criteria is rejected. The improved answer passes the same
+  integrity check as resume rewrites (no new numbers, skills or names) or is withheld with the reasons.
+  Without an AI provider: basic checks only (length, STAR parts, whether the skill comes up), unscored.
+- Finishing summarises per-criterion averages, strongest/weakest, per-category averages, and the change
+  since the previous finished session for the same target. History, deletion, assistant tools
+  `generate_mock_interview` and `get_interview_history`.
+
+**Documents** (`services/documents.py`, `/documents`, migration 0005)
+- Cover letter, recruiter message, follow-up, interview introduction ("tell me about yourself"),
+  professional summary, LinkedIn About, project description. Written only from the resume, the posting
+  (description + its listed skills), the tracker entry and the user's own notes.
+- Checks on every draft: numbers, skills and capitalised names must appear in those sources; no
+  placeholders; no unstated promises (availability, certification, relocation). Skills from the posting
+  that the resume lacks are a warning ("make sure it reads as interest"). A failing draft gets one rewrite
+  with the problems listed; if it still fails it's saved marked "needs review" with the problems shown.
+- Edit (marked as edited; checks then belong to the user), PDF and Word export, copy, delete. Links from
+  each tracker entry ("Draft a cover letter", "Draft a follow-up"). Role-specific resumes stay in the
+  Resume module (tailored versions with PDF/DOCX export). Assistant tool `draft_document`; keyword routes
+  for cover letters, follow-ups and outreach.
+
+**Verified:** backend 255 tests (tracker CRUD/history/dedupe/reminders/feedback sync/isolation; interview
+templates, AI question validation, rubric validation, integrity-withheld rewrites, comparison across
+sessions; document checks, rewrite-on-failure, needs-review, export bytes, isolation). Playwright 26
+(board drag-and-drop and edits, interview answer/retry/finish/history, document draft/edit/export,
+approval → tracker). Routing keyword fallback unchanged at 0.964 on the 28-item set.
+
+**Not verified yet:** the real model's interview questions, rubric scores and document drafts. To check:
+run a 3-question interview and draft one cover letter with your OpenRouter model, and note anything the
+checks rejected (shown on each page).
+
+**Limitations:** the fact checks are lexical (numbers, known skills, capitalised names); they can't tell
+whether a sentence misstates something that is in the resume, so drafts still need reading. Interview
+scores are an AI judgement against a rubric, not a measurement. No calendar integration or email sending.
+
+## Next steps (Phase 10)
+
+1. Analytics dashboard from the user's own data: applications by status over time, response and interview
+   rates, interview scores over time, roadmap progress.
+2. Observability: latency, token use and failure rates per AI feature from `agent_traces` and request logs.
+3. Advanced features from the spec where they fit (e.g. goal-and-deadline planning that ties roadmap,
+   applications and interviews together).
 
 ## How to run what exists
 

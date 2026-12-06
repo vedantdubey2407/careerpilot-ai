@@ -76,6 +76,10 @@ ROUTER_SYSTEM = (
 _KEYWORDS: list[tuple[str, str]] = [
     ("application", r"\b(save|saved|bookmark(ed)?|applied|apply|application|track(ing)?)\b"),
     ("resume", r"\b(resume|cv|summary|bullet|rewrite|reword)\b"),
+    (
+        "application",
+        r"\b(cover letter|follow[- ]?up (message|email|note)|outreach|message (to|for) (a |the )?recruiter)\b",
+    ),
     ("job_discovery", r"\b(find|search|look(ing)? for|openings?|postings?|vacanc\w*|jobs?|internships?|roles?)\b"),
     ("matching", r"\b(match|matches|fit|fits|score|scored|rank|best (jobs|roles)|recommend\w*)\b"),
     (
@@ -98,7 +102,9 @@ def keyword_route(text: str) -> list[str]:
     """
     t = text.lower()
     hits = {name for name, pat in _KEYWORDS if re.search(pat, t)}
-    if "application" in hits and not re.search(r"\b(save|saved|bookmark|mark|applied|track)", t):
+    if "application" in hits and not re.search(
+        r"\b(save|saved|bookmark|mark|applied|track|cover letter|follow[- ]?up|outreach|recruiter)", t
+    ):
         hits.discard("application")  # "applications" in a general question isn't an action
     if "job_discovery" in hits and not re.search(_SEARCH, t) and hits - {"job_discovery", "career_coach"}:
         hits.discard("job_discovery")
@@ -202,6 +208,7 @@ async def run_agent(state: CareerState, config: RunnableConfig) -> dict[str, Any
             "market",
             "roadmap",
             "interview",
+            "document",
             "resume_analysis",
             "rewrite",
             "applications",

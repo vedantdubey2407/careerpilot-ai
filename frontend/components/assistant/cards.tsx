@@ -211,6 +211,15 @@ export function ResultCard({ card }: { card: Card }) {
           </p>
         </Shell>
       );
+    case "document":
+      return (
+        <Shell title={card.title} subtitle={card.kind_label} href={card.href} hrefLabel="Edit and export">
+          {card.needs_review && (
+            <p className="mb-2 text-xs font-medium text-rust">Failed some fact checks: review before using.</p>
+          )}
+          <p className="line-clamp-4 whitespace-pre-wrap text-muted-foreground">{card.excerpt}</p>
+        </Shell>
+      );
     case "interview":
       return (
         <Shell

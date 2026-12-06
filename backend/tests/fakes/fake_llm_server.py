@@ -92,6 +92,15 @@ def respond(body: dict) -> dict:
                 }
             )
         }
+    if "You write career documents" in sys:
+        prompt = msgs[-1]["content"]
+        role = re.search(r"Target role: (.+?)\.\n", prompt)
+        company = re.search(r"Company: (.+?)\.\n", prompt)
+        m = re.search(r"<<<RESUME\n(.*?)\nRESUME>>>", prompt, re.S)
+        line = next((ln.strip() for ln in (m.group(1) if m else "").splitlines() if len(ln.split()) > 4), "")
+        target = (role.group(1) if role else "this") + " role" + (f" at {company.group(1)}" if company else "")
+        body = f"Dear Hiring Manager,\n\nI'm writing about the {target}. From my resume: {line}\n\nBest regards"
+        return {"content": json.dumps({"title": f"Draft for the {target}", "content": body})}
     if "You write interview questions" in sys:
         return {"content": json.dumps({"questions": []})}  # the backend falls back to its grounded templates
     if "interview coach" in sys:
