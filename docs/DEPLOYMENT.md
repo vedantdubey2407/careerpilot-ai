@@ -38,6 +38,15 @@ files are stored on local disk, or if no AI provider is configured.
 Needs: a Linux VM with Docker (2 vCPU / 4 GB RAM is comfortable; the embedding model uses about 300 MB), a
 domain name, ports 80 and 443 open.
 
+**Quickest path:** on a fresh Ubuntu server, run
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/vedantdubey2407/careerpilot-ai/main/deploy/setup-server.sh)
+```
+It installs Docker, opens ports 80/443 in the server's own firewall, generates secrets on the server, asks for
+your admin email and AI key (hidden input), offers a free `<ip>.sslip.io` address if you have no domain, and
+starts the stack. The cloud provider's firewall (security list / network security group) still has to allow
+ports 80 and 443. The manual steps below do the same thing.
+
 1. Point the domain's DNS A/AAAA record at the server.
 2. On the server:
    ```bash
