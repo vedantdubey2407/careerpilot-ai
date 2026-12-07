@@ -23,7 +23,13 @@ async def _main(args: argparse.Namespace) -> None:
             providers = [p for p in enabled_providers() if not args.provider or p.name in args.provider]
             if not providers:
                 print("No job providers are enabled. See .env.example (REMOTIVE_ENABLED, GREENHOUSE_BOARDS, ...).")
-            for r in await IngestionService(db).run(providers, force=args.force):
+            runs = await IngestionService(db).run(providers, force=args.force) if providers else []
+            if providers and not runs:
+                print(
+                    "Another ingestion is already running (the worker starts one when it boots). "
+                    "Its progress is in the worker logs; run this again after it finishes to fetch anything new."
+                )
+            for r in runs:
                 print(
                     f"{r.source:<10} {r.scope or '':<34} {r.status.value:<9} fetched={r.fetched} new={r.created} "
                     f"updated={r.updated} expired={r.expired} dup={r.duplicates} embedded={r.embedded}"
